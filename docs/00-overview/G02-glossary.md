@@ -58,6 +58,19 @@ Mỗi tài liệu dẫn tới bảng này thay vì lặp lại thuật ngữ. M�
 | Circuit breaker | Ngắt mạch khi hệ thống ngoài lỗi liên tục, tránh treo luồng | L01 §3, C16 |
 | API Gateway | Cổng vào duy nhất, xác thực SSO rồi chuyển tiếp danh tính cho service | G01 G-SE-01 |
 | Pub/Sub | Hàng đợi sự kiện giữa các module | A01 §2, X01 |
+| Open API | API ngân hàng mở cho bên thứ ba theo Thông tư 64/2024/TT-NHNN | H01, H06 |
+| TPP (Third Party Provider) | Bên thứ ba gọi Open API: ngân hàng khác, tổ chức trung gian thanh toán | H01 §5 |
+| Consent | Sự đồng ý của khách cho TPP truy cập dữ liệu hoặc khởi tạo thanh toán; có scope, thời hạn, thu hồi được | H01 §6 |
+| OAuth 2.0 / PKCE | Chuẩn cấp quyền bằng token (RFC 6749); PKCE chống đánh cắp authorization code (RFC 7636) | H01 §6, H03 §3 |
+| mTLS | TLS hai chiều: cả hai bên trình chứng thư. Token gắn chứng thư theo RFC 8705 | H01 §6, H03 §3 |
+| SCA | Xác thực mạnh khách hàng (OTP, sinh trắc học) trước khi đồng ý hoặc chuyển tiền | H01 §6 |
+| ESB | Enterprise Service Bus – trục tích hợp nội bộ, chuyển đổi định dạng vào hệ thống cũ | H01 §4.1 |
+| Payment Hub | Nền tảng điều phối thanh toán: kiểm tra, sàng lọc, định tuyến NAPAS / Swift, theo dõi trạng thái | H01 §4.1 |
+| Swift / CBPR+ | Mạng nhắn tin tài chính quốc tế; CBPR+ là quy tắc dùng ISO 20022 cho thanh toán xuyên biên giới | H01 §7, H06 §3 |
+| ISO 20022 pacs.008 / pacs.002 / pacs.004 | Lệnh chuyển tiền khách hàng giữa ngân hàng / báo trạng thái / trả lại tiền | H03 §4 |
+| UETR / EndToEndId | Mã UUID theo dõi lệnh trên Swift gpi / mã đầu-cuối do bên khởi tạo đặt | H01 §7, H03 §4 |
+| ChrgBr (DEBT / CRED / SHAR) | Ai chịu phí chuyển tiền quốc tế: người chuyển / người nhận / chia sẻ (OUR / BEN / SHA của MT103) | H03 §4 |
+| Repair queue | Hàng đợi sửa lệnh lỗi dữ liệu, Maker sửa – Checker duyệt | H01 §8 |
 
 ## 3. Quản lý yêu cầu và kiểm thử
 
@@ -70,7 +83,7 @@ Mỗi tài liệu dẫn tới bảng này thay vì lặp lại thuật ngữ. M�
 | RTM | Ma trận truy vết yêu cầu → thiết kế → test | ISO/IEC/IEEE 29148 §6.6 |
 | UC- / US- | Use case / user story | UML 2.5 · BABOK |
 | TC- / UAT- / SIT- | Test case / kịch bản nghiệm thu / kịch bản tích hợp | ISO/IEC/IEEE 29119-3 |
-| D-REC- / D-LIM- | Điểm lệch baseline chờ quyết định | R02 §3, L02 §3 |
+| D-REC- / D-LIM- / D-OAP- | Điểm lệch baseline / quyết định chờ chốt | R02 §3, L02 §3, H02 §3 |
 | DEF- | Lỗi phát hiện khi kiểm thử | 29119-3 (incident report) |
 | G-<vai>- | Phát hiện khi rà soát theo vai | G01 |
 | RAID | Rủi ro, giả định, vấn đề, phụ thuộc | — |
