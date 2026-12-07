@@ -1,15 +1,15 @@
-# Tài liệu Aegis – eKYC, Đối soát, Hạn mức
+# Tài liệu Aegis – eKYC, Đối soát, Hạn mức, Open API & Payment Hub
 
-Bộ tài liệu cho 3 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8).
+Bộ tài liệu cho 4 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8), **Open API & Payment Hub** (bản nháp đề xuất, chưa có Epic Jira).
 Tổng quan và kế hoạch: [Gap Analysis & Delivery Plan (Confluence)](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/15106049).
 
-Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 58 diagram, tất cả đã được kiểm tra cú pháp.
+Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 64 diagram, tất cả đã được kiểm tra cú pháp.
 
 **Bắt đầu từ đây:** [A01 Tổng quan giải pháp](00-overview/A01-solution-overview.md) – bối cảnh hệ thống, thành phần, luồng end-to-end, cây quyết định, bản đồ màn hình và cách triển khai UI.
 
 ## Cấu trúc thư mục
 
-Tài liệu chia theo **module**. Mã tài liệu giữ nguyên để không vỡ liên kết Jira: **A** kiến trúc · **C** hạng mục eKYC Completion · **P** pháp lý · **U** giao diện · **T** kiểm thử · **Q** chất lượng tài liệu · **R** đối soát · **L** hạn mức · **G** quản trị tài liệu (rà soát theo vai, thuật ngữ). Mọi tài liệu theo cùng một mẫu (ISO/IEC/IEEE 15289:2019 §7): khối thuộc tính đầu trang (mã tài liệu `AEG-<module>-<mã>`, phiên bản, ngày phát hành, trạng thái, phân loại, tác giả, người duyệt, mục đích và phạm vi, chuẩn tham chiếu, thuật ngữ) và mục cuối **Kiểm soát tài liệu** (tài liệu tham chiếu, lịch sử phiên bản, phê duyệt). Thuật ngữ dùng chung ở [G02](00-overview/G02-glossary.md). Mẫu áp bằng `python3 tools/docs/normalize.py` – chạy lại sau khi thêm hoặc sửa tài liệu. Chuẩn áp dụng cho từng loại tài liệu: [Q01](00-overview/Q01-standards-conformance.md) (ISO/IEC/IEEE 29148, 29119-3, BABOK v3, C4, BPMN 2.0, UML 2.5, WCAG 2.2, ISO/IEC 29100).
+Tài liệu chia theo **module**. Mã tài liệu giữ nguyên để không vỡ liên kết Jira: **A** kiến trúc · **C** hạng mục eKYC Completion · **P** pháp lý · **U** giao diện · **T** kiểm thử · **Q** chất lượng tài liệu · **R** đối soát · **L** hạn mức · **H** Open API & Payment Hub · **G** quản trị tài liệu (rà soát theo vai, thuật ngữ). Mọi tài liệu theo cùng một mẫu (ISO/IEC/IEEE 15289:2019 §7): khối thuộc tính đầu trang (mã tài liệu `AEG-<module>-<mã>`, phiên bản, ngày phát hành, trạng thái, phân loại, tác giả, người duyệt, mục đích và phạm vi, chuẩn tham chiếu, thuật ngữ) và mục cuối **Kiểm soát tài liệu** (tài liệu tham chiếu, lịch sử phiên bản, phê duyệt). Thuật ngữ dùng chung ở [G02](00-overview/G02-glossary.md). Mẫu áp bằng `python3 tools/docs/normalize.py` – chạy lại sau khi thêm hoặc sửa tài liệu. Chuẩn áp dụng cho từng loại tài liệu: [Q01](00-overview/Q01-standards-conformance.md) (ISO/IEC/IEEE 29148, 29119-3, BABOK v3, C4, BPMN 2.0, UML 2.5, WCAG 2.2, ISO/IEC 29100).
 
 ```
 docs/
@@ -22,7 +22,8 @@ docs/
 │   ├── 1.5-analytics/           Đo lường
 │   └── 1.6-api-data/            API & dữ liệu
 ├── 02-reconciliation/           Module 2 · Đối soát (backend: services/reconciliation)
-└── 03-credit-limit/             Module 3 · Hạn mức
+├── 03-credit-limit/             Module 3 · Hạn mức
+└── 04-open-api-payment-hub/     Module 4 · Open API & Payment Hub (bản nháp)
 ```
 
 ## Bức tranh tổng thể
@@ -63,6 +64,7 @@ flowchart LR
     end
     R01["Module 2 · Đối soát<br/>R01–R08"]
     L01["Module 3 · Hạn mức<br/>L01–L08"]
+    H01["Module 4 · Open API & Payment Hub<br/>H01–H06"]
     C02 --> C03
     C03 --> B
     C03 --> P
@@ -83,6 +85,8 @@ flowchart LR
     A01 --> R01
     A01 --> L01
     L01 -. "limit.authorization.processed" .-> R01
+    A01 --> H01
+    H01 -. "pay.payment.status-changed" .-> R01
 ```
 
 ## Mục lục
@@ -151,6 +155,19 @@ flowchart LR
 | [L07 SIT, hiệu năng, UAT & biên bản nghiệm thu](03-credit-limit/L07-sit-perf-uat.md) | SCRUM-8, 27–30, 51–54 | Flowchart ×2 | ⛔ v0.2 · 12 SIT · 6 hiệu năng · 21 UAT, chờ `limit-service` và simulator ISO 8583 |
 | [L08 Tuân thủ, điều khoản cho khách & dữ liệu cá nhân](03-credit-limit/L08-compliance-terms.md) | SCRUM-8, 54 | Flowchart | 📝 v0.3 · 12 yêu cầu tuân thủ (1 ✅ · 7 🟡 · 4 ❌) · dự thảo điều khoản Boost, Smart Fallback, 5 mẫu thông báo |
 
+### Module 4 · Open API & Payment Hub
+
+Bản nháp đề xuất ngày 07/12/2026: kênh Open API cho bên thứ ba theo Thông tư 64/2024/TT-NHNN và chuyển tiền quốc tế bằng ISO 20022 pacs.008 qua Swift (CBPR+). Chưa có baseline BRD, Epic Jira và mã nguồn.
+
+| Tài liệu | Jira | Diagram | Trạng thái |
+|---|---|---|---|
+| [H01 Bối cảnh, kiến trúc & luồng nghiệp vụ](04-open-api-payment-hub/H01-open-api-payment-hub-flow.md) | — | Container, Flowchart, Sequence ×2, State ×2 | 📝 v0.1 · API Gateway / ESB / Payment Hub · OAuth2 + PKCE + mTLS · chuyển tiền quốc tế |
+| [H02 Yêu cầu, quyết định chờ chốt & RTM](04-open-api-payment-hub/H02-requirements-gap-rtm.md) | — | — | 📝 v0.1 · 10 BR · 10 RULE · 15 REQ · 8 quyết định chờ PO, Pháp chế, Tech Lead |
+| [H03 Đặc tả API, ánh xạ ISO 20022 & dữ liệu](04-open-api-payment-hub/H03-api-data-dictionary.md) | — | — | 📝 v0.1 · 14 endpoint · OAuth2 scope · pacs.008 / pacs.002 · 3 topic Kafka · 7 bảng |
+| [H04 Yêu cầu phi chức năng & KPI](04-open-api-payment-hub/H04-nfr-kpi.md) | — | — | 📝 v0.1 · 12 NFR (ISO/IEC 25010, OWASP API Top 10) · 8 KPI |
+| [H05 Kiểm thử, SIT & UAT](04-open-api-payment-hub/H05-test-plan-cases.md) | — | — | 📝 v0.1 · 23 test case · 6 SIT · 6 UAT · chưa chạy |
+| [H06 Tuân thủ: TT 64/2024, Swift ISO 20022, AML](04-open-api-payment-hub/H06-compliance-mapping.md) | — | — | 📝 v0.1 · 19 điểm đối chiếu · 7 khoảng trống chặn go-live · nhiều điểm chờ Pháp chế đối chiếu văn bản gốc |
+
 ## Việc còn lại ngoài tài liệu
 
 | Việc | Ai | Chặn |
@@ -170,3 +187,4 @@ flowchart LR
 | Chốt 9 điểm lệch baseline của Hạn mức (thời hạn Boost, MTI reversal, kiểm soát đồng thời…) | PO, Risk tín dụng, Vận hành thẻ, Tech Lead | L02, UI Hạn mức |
 | SIT Đối soát với sandbox NAPAS / Visa / Mastercard; đặc tả và kết nối hạch toán sổ cái CBS (IF-REC-07); Postgres, SSO cho `reconciliation-service` | Dev, Kế toán trưởng | R07, X01 F-13 |
 | Chốt 9 điểm lệch baseline của Đối soát (trạng thái ngoại lệ, aging, leo thang, RULE-REC-05…) | Kế toán trưởng, Ops, InfoSec | R02, UI Đối soát |
+| Duyệt phạm vi Module 4, tạo Epic Jira; Pháp chế đối chiếu TT 64/2024 (Điều 6, 15, Phụ lục 01); chọn mua hay tự xây Payment Hub | PO, Pháp chế, Tech Lead | H02 §3, H06 |

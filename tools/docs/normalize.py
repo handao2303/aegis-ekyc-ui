@@ -16,7 +16,7 @@ import os, re, sys
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "docs")
 TODAY = "26/11/2026"
 FMT_NOTE = "Chuẩn hoá cấu trúc theo ISO/IEC/IEEE 15289: khối thuộc tính đầu trang, tài liệu tham chiếu, thuật ngữ dùng chung (G02), mục kiểm soát tài liệu thống nhất"
-MOD = {"00-overview": "GEN", "01-ekyc": "EKYC", "02-reconciliation": "REC", "03-credit-limit": "LIM"}
+MOD = {"00-overview": "GEN", "01-ekyc": "EKYC", "02-reconciliation": "REC", "03-credit-limit": "LIM", "04-open-api-payment-hub": "OAP"}
 
 # Mục đích và phạm vi – một câu cho mỗi tài liệu (ISO/IEC/IEEE 15289 §7 b: scope)
 PURPOSE = {
@@ -36,7 +36,7 @@ PURPOSE = {
     "C12": "Đặc tả rút lại đồng ý và chính sách lưu trữ, xoá dữ liệu cá nhân trong eKYC",
     "C13-C14": "Đặc tả kiểm soát gian lận theo thiết bị, velocity và kế hoạch spike chống giả mạo khuôn mặt",
     "P01": "Soạn điều khoản, thông báo quyền riêng tư và cơ sở pháp lý xử lý dữ liệu cá nhân cho luồng eKYC",
-    "A02": "Mô tả app iPhone Aegis Scan: quét MRZ, đọc chip NFC CCCD / hộ chiếu và giới hạn hiện tại",
+    "A02": "Mô tả app iPhone Aegis Scan: quét MRZ, đọc chip NFC CCCD / hộ chiếu, xác thực khuôn mặt (liveness, so khớp với ảnh chip) và giới hạn hiện tại",
     "U01": "Đặc tả 23 màn hình app khách hàng mở tài khoản (eKYC) và Hạn mức thẻ, kèm trạng thái và quy tắc hiển thị",
     "U02": "Đặc tả giao diện Aegis Compliance: hàng đợi, chi tiết hồ sơ, Maker-Checker, cấu hình và báo cáo",
     "C15": "Lập kế hoạch đo hiệu năng end-to-end eKYC theo NFR-PERF-02, 03",
@@ -58,6 +58,12 @@ PURPOSE = {
     "R08": "Đối chiếu yêu cầu tuân thủ, cơ sở pháp lý và dữ liệu cá nhân cho Đối soát",
     "L01": "Mô tả luồng cấp phép thẻ ISO 8583, kiểm soát hạn mức đồng thời, Boost và phát hiện gian lận",
     "L02": "Đối chiếu baseline với UI và thiết kế Hạn mức: yêu cầu bổ sung, điểm lệch, RTM",
+    "H01": "Mô tả bối cảnh, kiến trúc API Gateway / ESB / Payment Hub, luồng OAuth2 consent và luồng chuyển tiền nội địa, quốc tế theo ISO 20022",
+    "H02": "Liệt kê yêu cầu nghiệp vụ, quy tắc, yêu cầu chức năng của Module 4, các quyết định còn mở và ma trận truy vết tới thiết kế, test",
+    "H03": "Đặc tả Open API, OAuth2 scope, mã lỗi, ánh xạ trường pacs.008 / pacs.002, event Kafka và bảng dữ liệu của open-api-service, payment-hub",
+    "H04": "Định nghĩa yêu cầu phi chức năng đo được và từ điển KPI cho Open API và Payment Hub",
+    "H05": "Lập kế hoạch kiểm thử, test case chức năng, bảo mật, SIT với hạ tầng thanh toán và bộ kịch bản UAT cho Module 4",
+    "H06": "Đối chiếu yêu cầu pháp lý và chuẩn ngành với thiết kế Module 4, chỉ ra khoảng trống chặn go-live",
     "L03": "Đặc tả giao diện Aegis Hạn mức: web vận hành LIM-W1 → W4 và app LIM-M1 → M3",
     "L04": "Kế hoạch kiểm thử, test case và kết quả các vòng của Module 3",
     "L05": "Đặc tả API và từ điển dữ liệu limit-service (thiết kế đề xuất)",
@@ -164,7 +170,7 @@ def normalize(path, idx):
         extra.append(l); i += 1
     if len(history) > 1 and vkey(history[0][0]) > vkey(history[-1][0]):
         history.reverse()
-    if history and all(h[4] != FMT_NOTE for h in history) and code != "G02":  # G02 viết theo mẫu mới từ đầu
+    if history and all(h[4] != FMT_NOTE for h in history) and code != "G02" and mod != "OAP":  # G02, Module 4 viết theo mẫu mới từ đầu
         history.append([bump(history[-1][0]), TODAY, "Han Dao", "—", FMT_NOTE])
     if not approval:
         approval = [["BA (soạn)", "Han Dao", TODAY, "Trình duyệt"], ["Product Owner", "", "", ""]]
