@@ -12,7 +12,7 @@
 | Mục đích và phạm vi | Mô tả bối cảnh, kiến trúc API Gateway / ESB / Payment Hub, luồng OAuth2 consent và luồng chuyển tiền nội địa, quốc tế theo ISO 20022 |
 | Chuẩn tham chiếu | C4 model (context, container) · BPMN 2.0 · UML 2.5 (sequence, state) · ISO 20022 (pacs.008, pacs.002, camt.054) · Swift CBPR+ · RFC 6749 (OAuth 2.0) · RFC 7636 (PKCE) · RFC 8705 (OAuth 2.0 mTLS) · BABOK v3 |
 | Thuật ngữ | [G02 Thuật ngữ và chữ viết tắt](../00-overview/G02-glossary.md) |
-| Epic | Chưa tạo trên Jira. Đề xuất Epic "Open API & Payment Hub" sau khi PO duyệt phạm vi (D-OAP-01) |
+| Epic | [SCRUM-88](https://baohandao2303.atlassian.net/browse/SCRUM-88) "[Aegis] Open API & Payment Hub" · 12 story SCRUM-89 → SCRUM-100 · trang Confluence [Module 4](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/18513922) |
 | Bộ tài liệu | H01 luồng · [H02](H02-requirements-gap-rtm.md) yêu cầu, quyết định, RTM · [H03](H03-api-data-dictionary.md) API, ánh xạ ISO 20022, dữ liệu · [H04](H04-nfr-kpi.md) NFR, KPI · [H05](H05-test-plan-cases.md) kiểm thử, SIT, UAT · [H06](H06-compliance-mapping.md) tuân thủ |
 
 ## 1. Bối cảnh và mục tiêu
