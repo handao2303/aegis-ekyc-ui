@@ -157,16 +157,16 @@ flowchart LR
 
 ### Module 4 · Open API & Payment Hub
 
-Bản nháp đề xuất ngày 07/12/2026: kênh Open API cho bên thứ ba theo Thông tư 64/2024/TT-NHNN và chuyển tiền quốc tế bằng ISO 20022 pacs.008 qua Swift (CBPR+). Chưa có baseline BRD, Epic Jira và mã nguồn.
+Bản nháp đề xuất ngày 07/12/2026: kênh Open API cho bên thứ ba theo Thông tư 64/2024/TT-NHNN và chuyển tiền quốc tế bằng ISO 20022 pacs.008 qua Swift (CBPR+). Epic Jira [SCRUM-88](https://baohandao2303.atlassian.net/browse/SCRUM-88) (12 story SCRUM-89 → 100), trang Confluence [Module 4](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/18513922). Chưa có baseline BRD và mã nguồn.
 
 | Tài liệu | Jira | Diagram | Trạng thái |
 |---|---|---|---|
-| [H01 Bối cảnh, kiến trúc & luồng nghiệp vụ](04-open-api-payment-hub/H01-open-api-payment-hub-flow.md) | — | Container, Flowchart, Sequence ×2, State ×2 | 📝 v0.1 · API Gateway / ESB / Payment Hub · OAuth2 + PKCE + mTLS · chuyển tiền quốc tế |
-| [H02 Yêu cầu, quyết định chờ chốt & RTM](04-open-api-payment-hub/H02-requirements-gap-rtm.md) | — | — | 📝 v0.1 · 10 BR · 10 RULE · 15 REQ · 8 quyết định chờ PO, Pháp chế, Tech Lead |
-| [H03 Đặc tả API, ánh xạ ISO 20022 & dữ liệu](04-open-api-payment-hub/H03-api-data-dictionary.md) | — | — | 📝 v0.1 · 14 endpoint · OAuth2 scope · pacs.008 / pacs.002 · 3 topic Kafka · 7 bảng |
-| [H04 Yêu cầu phi chức năng & KPI](04-open-api-payment-hub/H04-nfr-kpi.md) | — | — | 📝 v0.1 · 12 NFR (ISO/IEC 25010, OWASP API Top 10) · 8 KPI |
-| [H05 Kiểm thử, SIT & UAT](04-open-api-payment-hub/H05-test-plan-cases.md) | — | — | 📝 v0.1 · 23 test case · 6 SIT · 6 UAT · chưa chạy |
-| [H06 Tuân thủ: TT 64/2024, Swift ISO 20022, AML](04-open-api-payment-hub/H06-compliance-mapping.md) | — | — | 📝 v0.1 · 19 điểm đối chiếu · 7 khoảng trống chặn go-live · nhiều điểm chờ Pháp chế đối chiếu văn bản gốc |
+| [H01 Bối cảnh, kiến trúc & luồng nghiệp vụ](04-open-api-payment-hub/H01-open-api-payment-hub-flow.md) | SCRUM-88, 91, 95, 96 | Container, Flowchart, Sequence ×2, State ×2 | 📝 v0.1 · API Gateway / ESB / Payment Hub · OAuth2 + PKCE + mTLS · chuyển tiền quốc tế |
+| [H02 Yêu cầu, quyết định chờ chốt & RTM](04-open-api-payment-hub/H02-requirements-gap-rtm.md) | SCRUM-89 | — | 📝 v0.1 · 10 BR · 10 RULE · 15 REQ · 8 quyết định chờ PO, Pháp chế, Tech Lead |
+| [H03 Đặc tả API, ánh xạ ISO 20022 & dữ liệu](04-open-api-payment-hub/H03-api-data-dictionary.md) | SCRUM-91, 94, 96 | — | 📝 v0.1 · 14 endpoint · OAuth2 scope · pacs.008 / pacs.002 · 3 topic Kafka · 7 bảng |
+| [H04 Yêu cầu phi chức năng & KPI](04-open-api-payment-hub/H04-nfr-kpi.md) | SCRUM-100 | — | 📝 v0.1 · 12 NFR (ISO/IEC 25010, OWASP API Top 10) · 8 KPI |
+| [H05 Kiểm thử, SIT & UAT](04-open-api-payment-hub/H05-test-plan-cases.md) | SCRUM-100 | — | 📝 v0.1 · 23 test case · 6 SIT · 6 UAT · chưa chạy |
+| [H06 Tuân thủ: TT 64/2024, Swift ISO 20022, AML](04-open-api-payment-hub/H06-compliance-mapping.md) | SCRUM-90 | — | 📝 v0.1 · 19 điểm đối chiếu · 7 khoảng trống chặn go-live · nhiều điểm chờ Pháp chế đối chiếu văn bản gốc |
 
 ## Việc còn lại ngoài tài liệu
 
@@ -187,4 +187,4 @@ Bản nháp đề xuất ngày 07/12/2026: kênh Open API cho bên thứ ba theo
 | Chốt 9 điểm lệch baseline của Hạn mức (thời hạn Boost, MTI reversal, kiểm soát đồng thời…) | PO, Risk tín dụng, Vận hành thẻ, Tech Lead | L02, UI Hạn mức |
 | SIT Đối soát với sandbox NAPAS / Visa / Mastercard; đặc tả và kết nối hạch toán sổ cái CBS (IF-REC-07); Postgres, SSO cho `reconciliation-service` | Dev, Kế toán trưởng | R07, X01 F-13 |
 | Chốt 9 điểm lệch baseline của Đối soát (trạng thái ngoại lệ, aging, leo thang, RULE-REC-05…) | Kế toán trưởng, Ops, InfoSec | R02, UI Đối soát |
-| Duyệt phạm vi Module 4, tạo Epic Jira; Pháp chế đối chiếu TT 64/2024 (Điều 6, 15, Phụ lục 01); chọn mua hay tự xây Payment Hub | PO, Pháp chế, Tech Lead | H02 §3, H06 |
+| Duyệt phạm vi Module 4 (Epic SCRUM-88 đã tạo, story SCRUM-89); Pháp chế đối chiếu TT 64/2024 (Điều 6, 15, Phụ lục 01); chọn mua hay tự xây Payment Hub | PO, Pháp chế, Tech Lead | H02 §3, H06 |
