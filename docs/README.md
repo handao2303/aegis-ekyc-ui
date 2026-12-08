@@ -1,6 +1,6 @@
 # Tài liệu Aegis – eKYC, Đối soát, Hạn mức, Open API & Payment Hub
 
-Bộ tài liệu cho 4 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8), **Open API & Payment Hub** (bản nháp đề xuất, chưa có Epic Jira).
+Bộ tài liệu cho 4 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8), [Open API & Payment Hub (SCRUM-88)](https://baohandao2303.atlassian.net/browse/SCRUM-88) (bản nháp đề xuất).
 Tổng quan và kế hoạch: [Gap Analysis & Delivery Plan (Confluence)](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/15106049).
 
 Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 64 diagram, tất cả đã được kiểm tra cú pháp.
