@@ -1,182 +1,195 @@
-# Aegis eKYC UI
+# Aegis Bank – eKYC, Operations & Open API
 
-The eKYC module UI for **Aegis Bank**, a personal banking project. Bilingual (Vietnamese / English), with light and dark themes.
+A business analysis portfolio project for **Aegis Bank**, a fictional Vietnamese retail bank. It combines working prototypes (web, backend services and a native iOS app) with a full requirements, design and test documentation set for four banking modules.
 
-**BA case study:** [handao2303.github.io/aegis-ekyc-ui/case-study/](https://handao2303.github.io/aegis-ekyc-ui/case-study/) – the problem, approach, key artifacts and results in a 2-minute read.
+- **Live demo:** [handao2303.github.io/aegis-ekyc-ui](https://handao2303.github.io/aegis-ekyc-ui/)
+- **BA case study (2-minute read):** [handao2303.github.io/aegis-ekyc-ui/case-study/](https://handao2303.github.io/aegis-ekyc-ui/case-study/)
+- **Documentation:** [`docs/`](docs/README.md) (Vietnamese, with English domain terms)
 
-- **Customer app** (`/app/`): online account opening (20 screens: main flow, results, edge cases, privacy) plus 3 credit card limit screens (LIM-M1 → M3).
-- **Aegis Compliance** (`/compliance/`): review back-office. Queue, case detail, maker-checker, completed cases, SLA report and threshold settings.
-- **Aegis Reconciliation** (`/reconciliation/`): matching dashboard, no-code rules with segregation-of-duties checks, exceptions with AI root-cause suggestions and data lineage, GL entries with zero-touch vs maker-checker posting (REC-01 → 06).
-- **Aegis Credit Limit** (`/credit-limit/`): live ISO 8583 authorization monitor, card limit profiles with optimistic locking and Smart Fallback, Temporary Limit Boost, fraud monitor with SMS/App delivery status (LIM-W1 → W4).
-- **UI Kit** (`/`): design system and design documentation.
-- **Aegis Scan – native iOS app** ([`ios/AegisScan`](ios/AegisScan/README.md)): scans the MRZ of a chip ID card (CCCD) or e-passport with the camera and reads the chip over NFC (photo, identity data, integrity checks). Install it on your iPhone with Xcode.
+> **Disclaimer.** All names, ID numbers, card numbers and account numbers are fictional. Camera, NFC, liveness and verification results are simulated. The GitHub Pages build runs without a backend.
 
-**Live demo:** [handao2303.github.io/aegis-ekyc-ui](https://handao2303.github.io/aegis-ekyc-ui/) · [Customer app](https://handao2303.github.io/aegis-ekyc-ui/app/) · [Compliance](https://handao2303.github.io/aegis-ekyc-ui/compliance/) · [Reconciliation](https://handao2303.github.io/aegis-ekyc-ui/reconciliation/) · [Credit limit](https://handao2303.github.io/aegis-ekyc-ui/credit-limit/)
+## Table of contents
 
-> All sample data is fictional. Camera, NFC, liveness and verification results are simulated. The eKYC module runs against a sample backend (`server/`, `npm run dev:all`); the GitHub Pages build is a demo without a backend.
+- [Modules](#modules)
+- [Live demo](#live-demo)
+- [Documentation](#documentation)
+- [Getting started](#getting-started)
+- [Running with the backend](#running-with-the-backend)
+- [Testing on iPhone](#testing-on-iphone)
+- [Deployment](#deployment)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Design system](#design-system)
+- [Jira traceability](#jira-traceability)
+
+## Modules
+
+| # | Module | What it covers | Prototype | Jira |
+|---|---|---|---|---|
+| 1 | **eKYC – online account opening** | Consent, ID capture and OCR, NFC chip reading, liveness and face match, REFER handling, maker-checker review | Customer app `/app/`, Compliance back-office `/compliance/`, [`server/`](server/README.md), [Aegis Scan iOS app](ios/AegisScan/README.md) | [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
+| 2 | **Reconciliation** | File ingestion, EXACT / FUZZY / N:1 matching, exceptions with AI root-cause suggestions, data lineage, maker-checker GL posting | `/reconciliation/`, [`services/reconciliation`](services/reconciliation/README.md) | [SCRUM-7](https://baohandao2303.atlassian.net/browse/SCRUM-7) |
+| 3 | **Credit limit** | ISO 8583 authorization monitor, card limit profiles, Smart Fallback, Temporary Limit Boost, fraud alerts | `/credit-limit/`, card screens in `/app/` | [SCRUM-8](https://baohandao2303.atlassian.net/browse/SCRUM-8) |
+| 4 | **Open API & Payment Hub** *(draft)* | Third-party Open API under Circular 64/2024/TT-NHNN (OAuth2 + PKCE, mTLS, consent), cross-border payments with ISO 20022 pacs.008 / pacs.002 over Swift CBPR+ | Documentation only | [SCRUM-88](https://baohandao2303.atlassian.net/browse/SCRUM-88) |
+
+### Highlights
+
+**Customer app (`/app/`)**
+- Consent per data scope, with re-consent when the terms change
+- ID capture (front and back) with the real rear camera, photo quality check and OCR review
+- NFC chip reading, with a manual-review fallback for phones without NFC
+- Active liveness check with the front camera and timed challenges
+- Results shown as a bank-style receipt: approved, under review (24-hour timeline) or rejected
+- Edge cases: unreadable document, resumed application, more information requested, existing customer, expired ID
+- Card limit screens (LIM-M1 → M3): available vs total limit, Smart Fallback, Temporary Limit Boost and Boost lock alerts
+
+**Compliance back-office (`/compliance/`)**
+- Review queue with SLA status (on track, due soon, breached), risk score, filters and search
+- Case detail: OCR vs chip comparison, face-match scores, risk screening, device signals and case history
+- Approve, reject (reason required) or request more information (at most twice; the SLA pauses meanwhile)
+- Maker-checker for PEP, sanctions and high-risk cases; personal data is masked and every full view is logged
+- Completed cases, SLA report and threshold settings that require a second approver
+
+**Operations dashboards (`/reconciliation/`, `/credit-limit/`)**
+- Business rules are enforced in the UI and labelled with their IDs, for example `RULE-REC-05` (no approving your own rule or GL entry), `RULE-REC-04` (entries over ₫50 million go to a checker) and `BR-LIM-02` (version conflict on concurrent limit updates)
+- PANs are always masked
+
+## Live demo
+
+| Page | Local | Live |
+|---|---|---|
+| UI Kit & design docs | http://localhost:5179/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/) |
+| Customer app | http://localhost:5179/app/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/app/) |
+| Customer app – English | http://localhost:5179/app/?lang=en | [Open](https://handao2303.github.io/aegis-ekyc-ui/app/?lang=en) |
+| Customer app – "under review" outcome | http://localhost:5179/app/?ketqua=refer | [Open](https://handao2303.github.io/aegis-ekyc-ui/app/?ketqua=refer) |
+| Customer app – "rejected" outcome | http://localhost:5179/app/?ketqua=rejected | [Open](https://handao2303.github.io/aegis-ekyc-ui/app/?ketqua=rejected) |
+| Customer app – My card (LIM-M1) | http://localhost:5179/app/?screen=cardHome | [Open](https://handao2303.github.io/aegis-ekyc-ui/app/?screen=cardHome) |
+| Compliance back-office | http://localhost:5179/compliance/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/compliance/) |
+| Reconciliation | http://localhost:5179/reconciliation/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/reconciliation/) |
+| Credit limit | http://localhost:5179/credit-limit/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/credit-limit/) |
+
+The UI is bilingual (Vietnamese / English) with light and dark themes. Use the **VI | EN** switch in the header; the choice is remembered. A `?lang=` URL parameter takes priority, so shared links open in the intended language.
 
 ## Documentation
 
-Module 2 backend: [`services/reconciliation`](services/reconciliation/README.md) – reconciliation-service (file ingestion, EXACT/FUZZY/N:1 matching engine, exceptions, maker-checker GL with segregation-of-duties checks, lineage, end-of-day check against Credit Limit), 56 automated tests. Run everything with `npm run dev:all`.
+The [`docs/`](docs/README.md) folder holds 50 documents and 64 Mermaid diagrams, grouped by module and mirrored to Confluence. Every document follows the same template (ISO/IEC/IEEE 15289:2019 §7): a header block (document ID, version, status, author, reviewers, scope, reference standards) and a closing **Document control** section (references, version history, approvals).
 
-Requirements, business rules, diagrams and test packs for the eKYC Completion epic live in [`docs/`](docs/README.md) (Vietnamese): 30 documents and 49 Mermaid diagrams, grouped by module. Start with the [solution overview](docs/00-overview/A01-solution-overview.md): system context, containers, end-to-end sequence, decision tree and screen maps. API and data: [API spec](docs/01-ekyc/1.6-api-data/A03-api-specification.md), [data dictionary](docs/01-ekyc/1.6-api-data/D01-data-dictionary.md). Module docs: reconciliation ([flow](docs/02-reconciliation/R01-reconciliation-flow.md), [requirements & RTM](docs/02-reconciliation/R02-requirements-gap-rtm.md), [UI spec](docs/02-reconciliation/R03-ui-spec.md), [tests](docs/02-reconciliation/R04-test-plan-cases.md)), [credit limit](docs/03-credit-limit/L01-credit-limit-flow.md), [iOS document scan](docs/01-ekyc/1.3-ui/A02-ios-document-scan.md).
+| Area | Start here |
+|---|---|
+| Overview | [A01 Solution overview](docs/00-overview/A01-solution-overview.md) – system context, containers, end-to-end sequence, decision tree, screen maps |
+| Standards | [Q01 Standards conformance](docs/00-overview/Q01-standards-conformance.md) – ISO/IEC/IEEE 29148, 29119-3, BABOK v3, C4, BPMN 2.0, UML 2.5, WCAG 2.2, ISO/IEC 29100 |
+| Glossary | [G02 Glossary and abbreviations](docs/00-overview/G02-glossary.md) |
+| Module 1 · eKYC | [API specification](docs/01-ekyc/1.6-api-data/A03-api-specification.md), [data dictionary](docs/01-ekyc/1.6-api-data/D01-data-dictionary.md), [iOS document scan](docs/01-ekyc/1.3-ui/A02-ios-document-scan.md) |
+| Module 2 · Reconciliation | [Flow](docs/02-reconciliation/R01-reconciliation-flow.md), [requirements & RTM](docs/02-reconciliation/R02-requirements-gap-rtm.md), [UI spec](docs/02-reconciliation/R03-ui-spec.md), [test plan & cases](docs/02-reconciliation/R04-test-plan-cases.md) |
+| Module 3 · Credit limit | [Authorization, Boost & fraud flow](docs/03-credit-limit/L01-credit-limit-flow.md) |
+| Module 4 · Open API & Payment Hub | [H01 Context, architecture & flows](docs/04-open-api-payment-hub/H01-open-api-payment-hub-flow.md), [H02 Requirements & RTM](docs/04-open-api-payment-hub/H02-requirements-gap-rtm.md), [H03 API & ISO 20022 mapping](docs/04-open-api-payment-hub/H03-api-data-dictionary.md), [H04 NFR & KPI](docs/04-open-api-payment-hub/H04-nfr-kpi.md), [H05 Test plan, SIT & UAT](docs/04-open-api-payment-hub/H05-test-plan-cases.md), [H06 Compliance mapping](docs/04-open-api-payment-hub/H06-compliance-mapping.md) |
 
 ## Getting started
 
-Requires Node 20+.
+**Prerequisites:** Node.js 20 or later (the eKYC backend needs Node 23).
 
 ```bash
 npm install
 npm run dev        # http://localhost:5179
-npm run build      # static export into out/
-npm run start      # serve out/ locally
 ```
 
-| Page | Local | Live |
-|---|---|---|
-| UI Kit & design docs | http://localhost:5179/ | [open](https://handao2303.github.io/aegis-ekyc-ui/) |
-| Customer app | http://localhost:5179/app/ | [open](https://handao2303.github.io/aegis-ekyc-ui/app/) |
-| Customer app – English | http://localhost:5179/app/?lang=en | [open](https://handao2303.github.io/aegis-ekyc-ui/app/?lang=en) |
-| Customer app – ends in "under review" | http://localhost:5179/app/?ketqua=refer | [open](https://handao2303.github.io/aegis-ekyc-ui/app/?ketqua=refer) |
-| Customer app – ends in "rejected" | http://localhost:5179/app/?ketqua=rejected | [open](https://handao2303.github.io/aegis-ekyc-ui/app/?ketqua=rejected) |
-| Customer app – my card (LIM-M1) | http://localhost:5179/app/?screen=cardHome | [open](https://handao2303.github.io/aegis-ekyc-ui/app/?screen=cardHome) |
-| Compliance back-office | http://localhost:5179/compliance/ | [open](https://handao2303.github.io/aegis-ekyc-ui/compliance/) |
-| Reconciliation | http://localhost:5179/reconciliation/ | [open](https://handao2303.github.io/aegis-ekyc-ui/reconciliation/) |
-| Credit limit | http://localhost:5179/credit-limit/ | [open](https://handao2303.github.io/aegis-ekyc-ui/credit-limit/) |
+| Script | Description |
+|---|---|
+| `npm run dev` | Start the web app on port 5179 |
+| `npm run build` | Static export into `out/` |
+| `npm run start` | Serve `out/` locally |
+| `npm run lint` | Type-check with `tsc --noEmit` |
+| `npm run dev:all` | Start the web app, `ekyc-service` and `reconciliation-service` together |
+| `npm run test:server` | Run the eKYC backend tests |
+| `npm run test:rec` | Run the reconciliation-service tests (56 tests) |
+| `npm run deploy` | Build with the GitHub Pages base path and publish to `gh-pages` |
 
-Use the **VI | EN** switch in the header to change language; the choice is remembered. A `?lang=` parameter in the URL takes priority, so shared links open in the intended language.
+## Running with the backend
 
-## Run with the backend (module 1 – eKYC)
-
-The eKYC flow and the Compliance queue now run against a real backend, [`server/`](server/README.md) (Node 23, no dependencies, SQLite locally).
+The eKYC flow and the Compliance queue can run against a real backend, [`server/`](server/README.md) (Node 23, no dependencies, SQLite locally). Module 2 has its own service, [`services/reconciliation`](services/reconciliation/README.md).
 
 ```bash
-npm run dev:all    # ekyc-service on :8787 + web on :5179
+npm run dev:all    # ekyc-service on :8787, reconciliation-service, web on :5179
 ```
 
-- The web app detects the backend automatically on `localhost` or a LAN IP (`?api=<url>` to point elsewhere, `?api=off` for the offline demo). GitHub Pages has no backend, so it stays in demo mode.
-- Customer app `/app/`: pick a test profile **TD-01 → TD-13** (C17 §4) on the first screen; the result (STP / REFER / REJECTED, duplicate, expired ID…) comes from the backend.
-- Compliance `/compliance/`: switch user in the left menu (Officer, second Officer, Team lead, CS) to try maker-checker, two-person threshold changes and masked views.
-- Backend tests: `npm run test:server`.
-- On an iPhone on the same Wi-Fi: open `http://<Mac IP>:5179/app/`. The camera needs HTTPS, so over plain HTTP the capture screens fall back to sample images; the rest of the flow works.
+- The web app detects the backend automatically on `localhost` or a LAN IP. Use `?api=<url>` to point elsewhere or `?api=off` for the offline demo.
+- **Customer app:** pick a test profile **TD-01 → TD-13** on the first screen. The outcome (STP, REFER, REJECTED, duplicate customer, expired ID…) comes from the backend.
+- **Compliance:** switch user in the left menu (Officer, second Officer, Team lead, CS) to try maker-checker, two-person threshold changes and masked views.
 
-## Test on iPhone
+## Testing on iPhone
 
-1. Open **https://handao2303.github.io/aegis-ekyc-ui/app/** in Safari on the iPhone.
+1. Open **https://handao2303.github.io/aegis-ekyc-ui/app/** in Safari.
 2. Tap **Share → Add to Home Screen**.
-3. Launch **Aegis** from the home screen: it runs full screen like a native app, with its own icon and safe-area padding for the Dynamic Island and home indicator. Safari asks for camera permission at the ID capture step.
+3. Launch **Aegis** from the Home Screen. It runs full screen as a PWA, with safe-area padding for the Dynamic Island and home indicator. Safari asks for camera permission at the ID capture step.
 
-The customer app is a PWA (`src/app/manifest.ts`, Apple web-app meta tags in `src/app/app/page.tsx`).
+On a local network, open `http://<Mac IP>:5179/app/`. The camera requires HTTPS, so over plain HTTP the capture screens fall back to sample images.
+
+The native **Aegis Scan** app ([`ios/AegisScan`](ios/AegisScan/README.md)) reads the MRZ of a Vietnamese chip ID card (CCCD) or e-passport with the camera, then reads the chip over NFC. Build and install it with Xcode.
 
 ## Deployment
 
-The site is hosted on GitHub Pages from the `gh-pages` branch.
+The site is hosted on GitHub Pages from the `gh-pages` branch:
 
 ```bash
-npm run deploy     # next build with BASE_PATH=/aegis-ekyc-ui, then push out/ to gh-pages
+npm run deploy
 ```
 
-All three pages are static HTML that hydrate in the browser, so no server is needed.
+Every page is exported as static HTML that hydrates in the browser, so no server is required.
 
-## Features
-
-**Customer app**
-- Consent per data scope, with re-consent when the terms change
-- ID document capture (front/back) with the real rear camera, photo check and OCR review
-- NFC chip reading, with a manual-review fallback for phones without NFC
-- Active liveness check with the front camera and timed challenges; selfie is shown next to the ID photo while verifying
-- Results as a bank-style receipt: approved, under review (24-hour timeline) or rejected
-- Edge cases: unreadable document (retry counter), resume an unfinished application, more information requested, existing customer, expired ID
-
-**Card limit (customer)**
-- My card: available vs total limit, utilisation meter, on-hold amount, Smart Fallback toggle to the linked account, recent transactions
-- Temporary Limit Boost offer: new limit, time-boxed validity, automatic return, fee; must acknowledge before accepting; live countdown once active
-- Boost lock notice: push-style alert, unusual transactions to confirm, "Yes, it was me" or "Not me – lock my card"
-
-**Compliance back-office**
-- Review queue with SLA status (on track / due soon / breached), risk score, filters and search
-- Case detail: OCR vs chip comparison, face-match scores and source, risk screening (Compliance only), device signals, case history
-- Approve, reject (reason required) or request more information (max 2 times; SLA pauses meanwhile)
-- Maker-checker for PEP, sanctions and high-risk cases
-- Masked personal data; viewing the full name is logged
-- Completed cases, SLA report (7-day chart, top referral reasons) and threshold settings that require a second approver
-
-## Why this stack
+## Tech stack
 
 | Choice | Reason |
 |---|---|
-| **Next.js 14 (App Router)** | File-based routes for the three products (`/`, `/app/`, `/compliance/`), per-page metadata, self-hosted Be Vietnam Pro via `next/font` (Vietnamese subset, no layout shift), and static export for free hosting on GitHub Pages. The Compliance back-office can later move to server components and API routes without changing the UI code. |
-| **React 18 + TypeScript** | Same component model as the React Native/Expo mobile app used in Aegis. Screen logic and component names carry over, and TypeScript catches errors in types such as `Outcome` and `ReasonCode`. |
-| **Tailwind CSS 3.4** | Used only as a mapping layer to CSS tokens (`tailwind.config.js`). Tailwind's default colours aren't used, so re-theming means editing `tokens.css` only. |
-| **CSS custom properties** | One token source for the web and, via export, React Native. Light/dark switches through variables, so components don't need to know the current theme. |
-| **lucide-react** | Consistent, lightweight, tree-shakeable icons. |
-
-To move into the real mobile app: keep the tokens and screen structure, and replace `div`/`button` with `View`/`Pressable` (or use NativeWind to keep the Tailwind classes).
+| **Next.js 14 (App Router)** | File-based routes per product, per-page metadata, self-hosted Be Vietnam Pro via `next/font` (Vietnamese subset, no layout shift) and static export for GitHub Pages |
+| **React 18 + TypeScript** | Same component model as the React Native / Expo mobile app; types such as `Outcome` and `ReasonCode` catch errors early |
+| **Tailwind CSS 3.4** | Used only as a mapping layer to CSS tokens (`tailwind.config.js`), so re-theming means editing `tokens.css` only |
+| **CSS custom properties** | One token source for web and React Native; light and dark themes switch through variables |
+| **lucide-react** | Consistent, lightweight, tree-shakeable icons |
+| **Node.js + SQLite** | Dependency-free backend services for eKYC and reconciliation |
+| **SwiftUI** | Native iOS document scanning with camera MRZ and NFC chip reading |
 
 ## Project structure
 
 ```
-next.config.mjs              ← static export, base path for GitHub Pages
-src/
-├── app/                     ← Next.js routes
-│   ├── layout.tsx           ← <html>, font, metadata, global CSS
-│   ├── page.tsx             ← /            UI Kit
-│   ├── app/page.tsx         ← /app/        customer app
-│   ├── compliance/page.tsx  ← /compliance/ back-office
-│   └── ClientOnly.tsx       ← loads the views in the browser only (they read URL and localStorage on start)
-├── views/                   ← UiKit.tsx, CustomerApp.tsx, ComplianceApp.tsx (page shells)
-├── i18n.tsx                 ← VI/EN provider, tr("vi", "en") helper, language switch
-├── styles/tokens.css        ← semantic tokens (light/dark), interaction overlay
-├── components/ui/index.tsx  ← Button, Badge, Card, Alert, TextField, Checkbox, Tabs, Modal, Stepper, ProgressBar, KV
-├── shared/theme.tsx         ← theme hook and toggle
-├── mobile/
-│   ├── MobileShell.tsx      ← banking screen layout, ID card illustration
-│   ├── screens.tsx          ← the 19 customer screens
-│   └── MobileFlowPage.tsx   ← screen list, UX notes and Jira traceability (UI Kit)
-├── ops/
-│   ├── kit.tsx              ← dashboard shell, KPI cards, tables, SVG charts
-│   ├── Reconciliation.tsx   ← REC-01 → 06 and data lineage
-│   └── CreditLimit.tsx      ← LIM-W1 → W4 and card list
-├── web/
-│   ├── data.ts              ← sample cases, SLA rules, reason codes
-│   ├── CompliancePage.tsx   ← queue, case detail, decision dialogs, navigation
-│   └── pages.tsx            ← completed cases, SLA report, threshold settings
-└── ds/DesignSystemPage.tsx  ← design system docs with a live WCAG contrast table
+├── src/
+│   ├── app/                    Next.js routes: /, /app/, /compliance/, /reconciliation/, /credit-limit/
+│   ├── views/                  Page shells (UiKit, CustomerApp, ComplianceApp)
+│   ├── i18n.tsx                VI/EN provider and language switch
+│   ├── styles/tokens.css       Semantic design tokens (light/dark)
+│   ├── components/ui/          Shared UI components
+│   ├── mobile/                 Customer app screens, camera, mobile shell
+│   ├── ops/                    Reconciliation and Credit limit dashboards
+│   ├── web/                    Compliance back-office
+│   └── ds/                     Design system docs with a live WCAG contrast table
+├── server/                     ekyc-service (Module 1 backend)
+├── services/reconciliation/    reconciliation-service (Module 2 backend)
+├── ios/AegisScan/              Native iOS document scanner
+├── docs/                       Requirements, design and test documentation
+├── tools/                      Diagram export, Confluence sync, document templating
+└── public/                     Static assets and exported diagrams
 ```
 
-## Customer app skin ("Aurora")
+## Design system
 
-The customer app uses its own skin, scoped by the `skin-aurora` class in `tokens.css`: white screens, large left-aligned titles, a purple-to-amber gradient for accents and pill buttons, and the Lexend typeface (geometric like Outfit, with full Vietnamese diacritics). Only token values change; components are shared with the navy Compliance back-office.
-
-Two gradients keep contrast honest: `--grad-brand` (bright) is decorative only, while `--grad-action` is darker so white button labels stay at WCAG AA in the middle of the button.
-
-## Operations dashboards (Reconciliation, Credit limit)
-
-Both share `src/ops/kit.tsx`: a light grey sidebar with a module switcher and ⌘K search, a white workspace, KPI cards with a gradient footer for the headline metric, dependency-free SVG line charts with hover tooltips, pill status tags and gradient progress meters, all on the Aurora tokens. Business rules are enforced in the UI and labelled with their IDs (for example `RULE-REC-05` blocks approving your own rule or GL entry, `RULE-REC-04` routes entries over 50 million ₫ to a checker, `BR-LIM-02` shows a version conflict on concurrent limit updates). Sample data is fictional and PANs are always masked.
-
-## Real camera
-
-On `/app/` the ID capture uses the rear camera and the liveness step uses the front camera (`src/mobile/camera.tsx`, `getUserMedia`). Photos are kept in memory for the session only, shown back on the review, details and verifying screens, and never uploaded. If the camera is missing or permission is denied, the screen says so and falls back to a sample image so the flow can continue. NFC and the liveness challenges remain simulated: Safari on iPhone has no Web NFC, and head movement is not analysed yet.
-
-## Design system principles
-
-1. **Tokens are named by purpose** (up to 4 words): `action-primary-subtle-text`, `status-warning-subtle-bg`…
-2. **Transparent overlays for hover/press** (`.interactive`), so no extra colour per state.
-3. **WCAG 2.1 AA** in both themes, checked live on the Design System page.
+1. **Tokens are named by purpose**, for example `action-primary-subtle-text` and `status-warning-subtle-bg`.
+2. **Hover and press use transparent overlays** (`.interactive`), so no extra colour is needed per state.
+3. **WCAG 2.1 AA contrast** in both themes, checked live on the Design System page.
 4. **Dark mode elevation** uses progressively lighter surfaces instead of shadows.
-5. **Never colour alone**: every status also has text and an icon.
+5. **Colour is never the only signal**: every status also has text and an icon.
+
+The customer app uses its own "Aurora" skin (scoped by the `skin-aurora` class): white screens, large left-aligned titles, a purple-to-amber gradient and the Lexend typeface. Only token values change; components are shared with the navy Compliance back-office. The decorative `--grad-brand` gradient is never used behind text, while the darker `--grad-action` keeps white button labels at WCAG AA.
 
 ## Jira traceability
 
-| UI area | Ticket |
+| Area | Tickets |
 |---|---|
-| Main mobile flow | SCRUM-17/18/19/39/46/47 |
-| Compliance queue & case detail | SCRUM-21/48 |
-| Existing customer, expired ID | SCRUM-73, SCRUM-74 |
+| Main mobile flow | SCRUM-17, 18, 19, 39, 46, 47 |
+| Compliance queue and case detail | SCRUM-21, 48 |
+| Existing customer, expired ID | SCRUM-73, 74 |
 | Resume application | SCRUM-75 |
 | Request more information | SCRUM-76 |
-| Customer notifications, queue SLA | SCRUM-77, SCRUM-78 |
+| Customer notifications, queue SLA | SCRUM-77, 78 |
 | Maker-checker, audit of PII views | SCRUM-79 |
-| Chip vs printed-photo match source; OCR-only never auto-approved | SCRUM-80 |
-
-All names, ID numbers and account numbers in this project are fictional.
+| Chip vs printed-photo match source | SCRUM-80 |
+| Reconciliation | SCRUM-7, 22–26, 49, 50, 53 |
+| Credit limit | SCRUM-8, 27–30, 51, 52, 54 |
+| Open API & Payment Hub | SCRUM-88 (stories SCRUM-89 → 100) |
