@@ -1,0 +1,458 @@
+<title>Ôn phỏng vấn BA Aegis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: cột trái là bộ lọc dính, cột phải là thẻ câu hỏi; trên điện thoại gộp thành một cột */
+:root{
+  --bg:#f3f5f9; --surface:#ffffff; --ink:#18213a; --muted:#5d6782; --line:#dde2ec;
+  --accent:#3b5bdb; --accent-soft:#e7ecfd; --mint:#127a5c; --mint-soft:#dcf3ea;
+  --amber:#9a5b00; --amber-soft:#fdf0d9; --rose:#b4234a; --rose-soft:#fbe4ea;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10141f; --surface:#182033; --ink:#e6eaf5; --muted:#9aa4bf; --line:#2a3550;
+  --accent:#8ea6ff; --accent-soft:#25305a; --mint:#5fd3a8; --mint-soft:#163a30;
+  --amber:#f2bd63; --amber-soft:#3a2d14; --rose:#ff8fab; --rose-soft:#3d1c28; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10141f; --surface:#182033; --ink:#e6eaf5; --muted:#9aa4bf; --line:#2a3550;
+  --accent:#8ea6ff; --accent-soft:#25305a; --mint:#5fd3a8; --mint-soft:#163a30;
+  --amber:#f2bd63; --amber-soft:#3a2d14; --rose:#ff8fab; --rose-soft:#3d1c28; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:grid;gap:14px;margin-bottom:24px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:0;font-weight:800;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+.progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{flex:1 1 220px;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint);width:0;transition:width .4s}
+.progress b{font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:grid;gap:18px}
+@media (max-width:860px){aside{position:static}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.panel h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:700}
+.topics{display:grid;gap:4px}
+@media (max-width:860px){.topics{display:flex;flex-wrap:wrap;gap:6px}}
+.topic{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;font-size:14px}
+.topic span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.topic:hover{background:var(--accent-soft)}
+.topic[aria-pressed="true"]{background:var(--accent);color:#fff}
+.topic[aria-pressed="true"] span:last-child{color:inherit;opacity:.85}
+@media (max-width:860px){.topic{border:1px solid var(--line)}}
+input[type=search]{width:100%;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.btn{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.good{background:var(--mint);border-color:var(--mint);color:#fff}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .btn.good,:root[data-theme="dark"] .topic[aria-pressed="true"]{color:#0e1424}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary,:root:not([data-theme="light"]) .btn.good,:root:not([data-theme="light"]) .topic[aria-pressed="true"]{color:#0e1424}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.modes{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:11px;border:1px solid var(--line)}
+.modes button{flex:1;all:unset;flex:1;text-align:center;cursor:pointer;padding:7px 8px;border-radius:8px;font-size:14px;font-weight:600;color:var(--muted)}
+.modes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.legend{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+main{display:grid;gap:14px;min-width:0}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:10px;min-width:0}
+.card.done{border-color:color-mix(in srgb,var(--mint) 45%,var(--line))}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.lv1{background:var(--mint-soft);color:var(--mint)} .lv2{background:var(--amber-soft);color:var(--amber)} .lv3{background:var(--rose-soft);color:var(--rose)}
+.ref{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.q{font-size:17px;font-weight:700;line-height:1.45;margin:0;text-wrap:pretty}
+.ans{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.ans h3{font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin:0;color:var(--muted)}
+.ans ul{margin:0;padding-left:20px;display:grid;gap:3px}
+.ans p{margin:0;max-width:72ch}
+.model{background:var(--bg);border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.trap{background:var(--rose-soft);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:14px}
+.trap b{color:var(--rose)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.drill{display:grid;gap:12px}
+.drill .card{padding:24px}
+.drill .q{font-size:20px}
+.extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:28px}
+.extra .panel p,.extra .panel li{font-size:14px}
+.extra ol,.extra ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.star{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.star b{font-family:var(--f-mono);color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Business Analyst · Ngân hàng số · Dự án Aegis</div>
+    <h1>Ôn phỏng vấn BA Aegis</h1>
+    <p class="lede">Bộ câu hỏi bám vào chính sản phẩm chị đã làm: eKYC, Reconciliation, Credit Limit, cộng technical foundation mà BA cần. Thuật ngữ chuyên ngành giữ nguyên tiếng Anh như khi đi làm thực tế. Mỗi câu có ý chính, đáp án mẫu và bẫy hay gặp. Đánh dấu "Đã thuộc" để theo dõi tiến độ; trình duyệt nhớ giúp chị.</p>
+    <div class="progress"><div class="bar"><i id="barFill"></i></div><span><b id="doneCount">0</b> / <b id="totalCount">0</b> câu đã thuộc</span></div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="panel">
+        <h2>Cách luyện</h2>
+        <div class="modes" role="group" aria-label="Cách luyện">
+          <button id="modeList" aria-pressed="true">Danh sách</button>
+          <button id="modeDrill" aria-pressed="false">Hỏi nhanh</button>
+        </div>
+        <input id="search" type="search" placeholder="Tìm: idempotency, exception, threshold…" aria-label="Tìm câu hỏi">
+        <label class="chk"><input id="onlyTodo" type="checkbox"> Chỉ câu chưa thuộc</label>
+        <label class="chk"><input id="showAll" type="checkbox"> Mở sẵn mọi đáp án</label>
+      </div>
+      <div class="panel">
+        <h2>Chủ đề</h2>
+        <div class="topics" id="topics"></div>
+      </div>
+      <div class="panel legend">
+        <h2>Mức hiểu</h2>
+        <div><span class="pill lv1">Biết</span> nghe hiểu thuật ngữ</div>
+        <div><span class="pill lv2">Hiểu</span> giải thích được vì sao</div>
+        <div><span class="pill lv3">Vận dụng</span> viết thành requirement, acceptance criteria</div>
+        <button class="btn" id="reset">Xoá tiến độ</button>
+        <span id="resetConfirm" hidden>Bấm lần nữa để xoá hết.</span>
+      </div>
+    </aside>
+
+    <main id="main"></main>
+  </div>
+
+  <section class="extra">
+    <div class="panel">
+      <h2>Khung trả lời STAR</h2>
+      <div class="star">
+        <b>S</b><span>Situation: dự án, ngân hàng, vấn đề gì</span>
+        <b>T</b><span>Task: chị chịu trách nhiệm phần nào</span>
+        <b>A</b><span>Action: chị đã làm gì, dùng kỹ thuật nào (BPMN, use case, workshop)</span>
+        <b>R</b><span>Result: con số, deliverable, quyết định được chốt</span>
+      </div>
+      <p>Mẹo: phần Action chiếm khoảng 60% thời lượng. Kết bằng một lesson learned.</p>
+    </div>
+    <div class="panel">
+      <h2>Câu nên hỏi lại nhà tuyển dụng</h2>
+      <ol>
+        <li>BA ở đây làm việc với Product Owner và Dev team theo Scrum hay Waterfall?</li>
+        <li>Requirements đang được quản lý bằng công cụ gì (Jira, Confluence) và ai sign-off?</li>
+        <li>BA có tham gia UAT và viết acceptance criteria không?</li>
+        <li>Thử thách lớn nhất của team trong 6 tháng tới là gì?</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2>Câu chốt nên thuộc lòng</h2>
+      <p>"Tôi không viết code, nhưng tôi hiểu đủ về data, integration, concurrency và security để biết business rule nào phải nằm ở backend, chỗ nào cần idempotency, chỗ nào phải có timeout. Nhờ vậy requirement tôi viết ra thì Dev làm đúng và QA test được."</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOPICS = {
+  intro:"Giới thiệu & dự án", ekyc:"eKYC", rec:"Reconciliation", lim:"Credit Limit",
+  arch:"Backend, frontend & integration", data:"Data & database", sys:"Concurrency & distributed systems",
+  sec:"Security & compliance", nfr:"NFR, performance & AI", ba:"BA practice & documentation", sit:"Tình huống"
+};
+const LV = {1:"Biết",2:"Hiểu",3:"Vận dụng"};
+const Q = [
+// ---------- Giới thiệu
+{id:"in1",t:"intro",lv:3,q:"Chị giới thiệu ngắn về dự án Aegis trong 1 phút.",
+ k:["Bối cảnh: digital bank cần onboarding online, auto reconciliation, quản lý credit limit","3 module và user của từng module","Role của chị và các deliverable chị làm","Một con số hoặc kết quả cụ thể"],
+ a:"Aegis là bộ giải pháp digital banking gồm 3 module. eKYC cho khách onboarding online bằng CCCD gắn chip và face match. Reconciliation tự động match transaction giữa ngân hàng với NAPAS, Visa và General Ledger; exception được xử lý theo Maker-Checker. Credit Limit xử lý authorization quẹt thẻ theo ISO 8583 trong dưới 2 giây. Tôi làm BA cho cả dự án: viết BRD, SRS theo ISO/IEC/IEEE 29148, vẽ BPMN, data model, RTM và test case, quản lý backlog trên Jira và tài liệu trên Confluence. Tôi cũng làm prototype để validate requirement với user sớm.",
+ trap:"Kể lan man về công nghệ. Nhà tuyển dụng muốn nghe business problem, role của chị và kết quả.",ref:"README · R02"},
+{id:"in2",t:"intro",lv:2,q:"3 module của Aegis integrate với nhau như thế nào?",
+ k:["Mỗi module là một microservice riêng, có database riêng","Giao tiếp chính bằng event qua Pub/Sub","Consumer xử lý idempotent theo messageId","Ví dụ flow: eKYC approved → mở account → cấp credit limit → transaction → reconciliation EOD"],
+ a:"Ba module độc lập, mỗi module có database riêng và giao tiếp bằng event (event-driven). Khi eKYC approved, nó publish event 'customer verified'; Credit Limit subscribe event đó để set up limit. Mỗi transaction được authorize lại publish event để Reconciliation có dữ liệu match với settlement file NAPAS hoặc Visa cuối ngày (EOD). Message broker có thể gửi duplicate nên consumer phải idempotent theo messageId. Cách này giảm coupling: một module down không kéo sập module khác.",
+ trap:"Nói 'gọi API trực tiếp cho nhau' mà không nêu được vì sao chọn event-driven.",ref:"R02 · R05"},
+{id:"in3",t:"intro",lv:2,q:"Điểm khó nhất chị gặp trong dự án là gì?",
+ k:["Chọn một challenge thật, liên quan business","Kể theo STAR","Result đo được hoặc decision được chốt"],
+ a:"Gợi ý: business rule cho face match khi không có ảnh trong chip. Nếu chỉ chụp printed portrait trên mặt trước CCCD thì rất dễ spoofing. Tôi đối chiếu regulation và khuyến nghị về presentation attack detection, đề xuất rule: nguồn printed portrait không bao giờ được auto-match, tối đa chỉ 'Needs review'. Rule này được ghi thành RULE-EKYC-14 trong C11, có test case và được implement đúng trong app prototype.",
+ trap:"Chọn challenge kiểu 'đồng nghiệp khó tính' mà không có action cụ thể.",ref:"C11"},
+{id:"in4",t:"intro",lv:1,q:"Vì sao chị chọn làm BA mảng banking?",
+ k:["Domain chặt, nhiều regulation nên BA tạo giá trị lớn","Thích làm cầu nối business và technical","Có dự án minh chứng"],
+ a:"Banking có nhiều regulation và risk, chỉ một business rule viết thiếu là ảnh hưởng tiền của khách. BA ở đây phải hiểu cả business, compliance và technical, đó là phần tôi thích nhất. Dự án Aegis giúp tôi làm cả ba mảng: identity verification, reconciliation và card."},
+// ---------- eKYC
+{id:"ek1",t:"ekyc",lv:2,q:"Flow eKYC của Aegis gồm những bước nào?",
+ k:["Chọn document type","Scan MRZ để lấy access key","Đọc chip qua NFC (DG1, DG2, SOD)","Liveness check và face match với ảnh DG2","AML screening, CIC check, rồi mở account"],
+ a:"Khách chọn CCCD hoặc passport, scan MRZ ở mặt sau. Từ document number, date of birth và expiry date, app tạo access key để mở chip qua NFC. Chip trả personal data (DG1), ảnh gốc (DG2) và SOD có digital signature để chứng minh data integrity. Sau đó app làm liveness check bằng blink và head turn ngẫu nhiên, rồi face match selfie với ảnh trong chip. Backend verify thêm với hệ thống định danh quốc gia, chạy AML screening, rồi mới mở account.",
+ trap:"Bỏ qua liveness check. Face match mà không có liveness thì một tấm ảnh cũng qua được.",ref:"A02 · C11"},
+{id:"ek2",t:"ekyc",lv:2,q:"Vì sao phải scan MRZ trước khi đọc chip NFC?",
+ k:["Chip được bảo vệ, cần access control (BAC/PACE)","Key được derive từ document number, date of birth, expiry date trong MRZ","Chống skimming (đọc lén chip)"],
+ a:"Chip theo chuẩn ICAO 9303 không cho đọc tự do. Muốn mở phải qua BAC hoặc PACE, và key được derive từ ba field in trên MRZ. Nghĩa là phải cầm được document thật mới đọc được chip, tránh skimming khi document nằm trong túi."},
+{id:"ek3",t:"ekyc",lv:3,q:"Active liveness và passive liveness khác nhau thế nào? Aegis chọn loại nào?",
+ k:["Active: yêu cầu user làm challenge (blink, head turn)","Passive: phân tích ảnh, không cần động tác","Trade-off: security và UX","Aegis prototype: active, random challenge, timeout 30 giây"],
+ a:"Active liveness bắt user làm challenge ngẫu nhiên nên khó giả bằng replay video, nhưng UX chậm hơn. Passive chỉ cần chụp, UX mượt, nhưng cần AI model được certified. App prototype của Aegis dùng active: luôn có blink và một head turn ngẫu nhiên, phải giữ 2 frame và quay lại nhìn thẳng; mất face quá 1,5 giây hoặc có face thứ hai thì reset. Bản production cần vendor đạt chuẩn PAD ISO/IEC 30107-3.",
+ trap:"Khẳng định prototype đủ để chạy production. Nêu rõ limitation là điểm cộng.",ref:"A02 §7 · C14"},
+{id:"ek4",t:"ekyc",lv:3,q:"Threshold face match 80% và 60% có ý nghĩa gì? Viết acceptance criteria cho nó.",
+ k:["≥ 80%: Match, straight-through processing","60–79%: Needs review (manual review)","< 60%: No match","Printed portrait không bao giờ auto-match","Liveness fail thì reject, bất kể similarity score"],
+ a:"Ba vùng để cân bằng giữa false rejection và false acceptance. Acceptance criteria mẫu: Given khách đã pass liveness và reference image lấy từ chip DG2, When similarity score ≥ 80%, Then outcome là 'Match'. Given reference là printed portrait trên mặt trước CCCD, When similarity score 99%, Then outcome vẫn là 'Needs review'. Given liveness fail, When similarity score 99%, Then outcome là 'Liveness failed'.",
+ trap:"Không nhắc threshold cần được calibrate bằng data thật và đo FAR/FRR.",ref:"C11 RULE-EKYC-14"},
+{id:"ek5",t:"ekyc",lv:1,q:"Vì sao web app trên iPhone không đọc được chip CCCD?",
+ k:["Safari không hỗ trợ Web NFC","Phải làm native app (Swift) với entitlement NFC Tag Reading","Entitlement NFC cần Apple Developer Program trả phí"],
+ a:"Browser trên iPhone không cho web app dùng NFC. Muốn đọc chip phải làm native app với entitlement NFC, và Apple chỉ cấp entitlement đó cho tài khoản Apple Developer Program trả phí. Vì vậy Aegis có cả web demo và một native iOS app riêng."},
+// ---------- Reconciliation
+{id:"rc1",t:"rec",lv:2,q:"Reconciliation là gì và vì sao ngân hàng cần?",
+ k:["So transaction data giữa các bên: core banking, NAPAS, Visa, General Ledger","Phát hiện discrepancy: missing, duplicate, amount mismatch","Distributed systems có thể lệch tạm thời, cần chốt EOD"],
+ a:"Một transaction quẹt thẻ đi qua nhiều hệ thống, mỗi bên ghi nhận riêng. Cuối ngày ngân hàng nhận settlement file từ NAPAS hoặc Visa và so với dữ liệu của mình. Chỗ nào không khớp thành exception để xử lý, nếu không ngân hàng có thể mất tiền hoặc ghi sai General Ledger."},
+{id:"rc2",t:"rec",lv:3,q:"Phân biệt exact match, fuzzy match và N:1 match.",
+ k:["Exact: trùng reference number, amount, date","Fuzzy: tính matching score, threshold ≥ 0,95","N:1: nhiều transaction cộng lại bằng một dòng settlement","N:1 là subset-sum problem, phải có timeout 2 giây"],
+ a:"Exact match là khi các matching key trùng hoàn toàn. Fuzzy match dùng khi data lệch nhẹ, như merchant name viết khác hoặc date lệch 1 ngày; hệ thống tính matching score và chỉ auto-match khi score ≥ 0,95. N:1 match là khi nhiều transaction nhỏ gộp thành một dòng settlement; đây là subset-sum problem, số combination tăng rất nhanh nên phải có timeout 2 giây, quá thì chuyển thành exception cho user xử lý.",
+ trap:"Không nhắc timeout cho N:1. Đây là chỗ thể hiện chị hiểu algorithm ở mức BA.",ref:"REQ-REC-15"},
+{id:"rc3",t:"rec",lv:3,q:"Maker-Checker hoạt động thế nào ở module Reconciliation?",
+ k:["Maker tạo adjustment entry","Journal entry > 50 triệu phải có Checker approve","Maker và Checker phải là hai người khác nhau (SoD)","Enforce ở backend, ghi audit log"],
+ a:"Maker xử lý exception và đề xuất adjustment entry. Nếu amount trên 50 triệu, entry chuyển sang trạng thái pending approval, một user khác có role Checker mới được approve. Người tạo matching rule hoặc người tạo entry không được tự approve (RULE-REC-05). Rule này phải enforce ở backend, frontend chỉ ẩn nút cho UX. Mọi action ghi vào audit log dạng immutable.",
+ trap:"Chỉ nói 'ẩn nút Approve'. Ẩn nút không phải là control.",ref:"RULE-REC-05"},
+{id:"rc4",t:"rec",lv:2,q:"Lifecycle của một exception trong Reconciliation?",
+ k:["OPEN → IN_PROGRESS → PENDING_POSTING → RESOLVED","Role nào được thực hiện transition nào","Có SLA và cảnh báo overdue"],
+ a:"Exception mới sinh ở status OPEN. User nhận xử lý thì sang IN_PROGRESS. Khi đề xuất adjustment entry thì sang PENDING_POSTING, chờ posting hoặc chờ Checker approve. Posting xong thì RESOLVED. Mỗi transition ghi lại ai, lúc nào, reason. BA mô tả bằng state diagram và bảng transition rules."},
+{id:"rc5",t:"rec",lv:3,q:"KPI nào đo hiệu quả của module Reconciliation?",
+ k:["Auto-match rate (target ≥ 95%)","MTTR của exception","Số exception breach SLA","Tổng amount còn unreconciled"],
+ a:"Auto-match rate bằng số transaction auto-match chia tổng transaction, target ≥ 95%. MTTR đo từ lúc exception OPEN đến RESOLVED. Thêm số exception breach SLA và tổng amount unreconciled để management thấy risk. BA nên tự viết được câu SQL tính các KPI này."},
+// ---------- Credit Limit
+{id:"lm1",t:"lim",lv:2,q:"Authorization một giao dịch quẹt thẻ diễn ra như thế nào?",
+ k:["POS gửi authorization request ISO 8583 MTI 0100","Hệ thống check card status, available limit, fraud","Trả MTI 0110 với response code","STAN, RRN để trace","Latency dưới 2 giây"],
+ a:"Khi quẹt thẻ, authorization request đi qua card network đến issuer dưới dạng message ISO 8583 MTI 0100. Hệ thống check card còn active, available limit còn đủ, có fraud signal không, rồi trả MTI 0110 với response code approve hoặc decline. STAN và RRN dùng để trace và reconciliation sau này. Toàn bộ phải xong trong dưới 2 giây.",ref:"M3"},
+{id:"lm2",t:"lim",lv:2,q:"Smart Fallback CASA là gì?",
+ k:["Credit limit không đủ thì lấy phần thiếu từ CASA","Khách phải opt-in trước","Ghi rõ funding source để reconciliation"],
+ a:"Khi available limit không đủ, hệ thống có thể lấy phần còn thiếu từ CASA (Current Account Savings Account) của khách thay vì decline, nếu khách đã opt-in. BA phải chốt: cap tối đa, thứ tự debit, cách hiển thị cho khách và cách ghi nhận hai funding source để reconciliation đúng."},
+{id:"lm3",t:"lim",lv:3,q:"Hai transaction cùng trừ một credit limit cùng lúc thì sao?",
+ k:["Race condition có thể làm overspend limit","Optimistic locking: mỗi record có version","Conflict thì retry hoặc báo lỗi","Acceptance criteria cho concurrent case"],
+ a:"Nếu không kiểm soát, cả hai cùng đọc thấy còn limit và cùng trừ, kết quả overspend. Aegis dùng optimistic locking: mỗi limit record có version number, chỉ update được khi version chưa đổi; request chậm hơn đọc lại và tính lại. Acceptance criteria: Given available limit 1 triệu, When hai transaction 800 nghìn đến cùng lúc, Then chỉ một transaction được approve.",
+ trap:"Nói 'Dev sẽ lo'. BA phải nêu được scenario và expected result.",ref:"LIM-W2"},
+{id:"lm4",t:"lim",lv:2,q:"Limit Boost và fraud lock liên quan thế nào?",
+ k:["Boost: tăng credit limit tạm thời","Nghi fraud thì lock Boost và có thể block card","Security ưu tiên hơn UX"],
+ a:"Boost cho khách tăng credit limit tạm thời. Nếu fraud engine phát hiện dấu hiệu bất thường, rule security được ưu tiên: Boost bị lock, có thể block luôn card và notify khách. BA cần ghi rõ rule precedence để Dev không phải đoán."},
+// ---------- Backend / frontend
+{id:"ar1",t:"arch",lv:1,q:"Frontend và backend khác nhau thế nào?",
+ k:["Frontend: UI user thấy và thao tác","Backend: business logic, lưu data, integration","Giao tiếp qua API (HTTP, JSON)"],
+ a:"Frontend là UI: hiển thị, nhận input, validate cơ bản. Backend là phần business logic: áp business rule, lưu database, integrate với hệ thống khác. Hai bên giao tiếp qua API. Ví dụ ở Reconciliation, UI gửi request approve journal entry, backend check role Checker, ghi entry và audit log, rồi trả response."},
+{id:"ar2",t:"arch",lv:3,q:"Business rule nào bắt buộc phải enforce ở backend?",
+ k:["Mọi rule liên quan tiền, permission, state transition","Frontend có thể bị bypass","Frontend validate cho UX, backend validate cho security"],
+ a:"Mọi rule liên quan đến tiền, authorization, state transition và sensitive data phải enforce ở backend, vì user có thể gọi API trực tiếp, bypass UI. Frontend vẫn nên validate format như email, amount để báo lỗi sớm. Ví dụ: Maker-Checker trên 50 triệu, available limit, threshold face match."},
+{id:"ar3",t:"arch",lv:2,q:"Khi user bấm một nút, điều gì xảy ra?",
+ k:["Frontend gửi HTTP request","API Gateway validate token","Backend xử lý, ghi database","Trả response, UI cập nhật","Status code 200, 400, 401, 403, 409, 500"],
+ a:"Frontend gửi HTTP request kèm access token. API Gateway validate token. Backend check permission và business rule, ghi database trong một transaction, có thể publish event cho module khác, rồi trả response. UI đọc response để cập nhật: 200 OK, 400 Bad Request (data sai), 401 Unauthorized (chưa login), 403 Forbidden (không có quyền), 409 Conflict (version conflict), 500 Internal Server Error."},
+{id:"ar4",t:"arch",lv:2,q:"Synchronous và asynchronous khác nhau thế nào? Khi nào dùng loại nào?",
+ k:["Synchronous: chờ response ngay","Asynchronous: publish event, xử lý sau","Authorization quẹt thẻ: synchronous","Đẩy data sang Reconciliation: asynchronous"],
+ a:"Synchronous là gọi và chờ response, dùng khi user cần kết quả ngay như authorization quẹt thẻ. Asynchronous là đẩy message vào message queue rồi đi tiếp, consumer xử lý sau, dùng khi chấp nhận delay vài giây như đẩy data sang Reconciliation hoặc gửi notification. Asynchronous giúp hệ thống fault-tolerant hơn."},
+{id:"ar5",t:"arch",lv:3,q:"Hệ thống ngoài (Core Banking, CIC) bị down thì BA cần viết requirement gì?",
+ k:["Timeout bao lâu","Retry mấy lần, backoff","Circuit breaker","Error message cho user","Dead-letter queue"],
+ a:"BA cần chốt: timeout tối đa bao lâu, retry mấy lần và backoff ra sao, khi lỗi liên tục thì circuit breaker mở để không làm chậm cả hệ thống, user thấy error message gì, hồ sơ chuyển sang status nào, và notify ai. Message xử lý lỗi được đưa vào dead-letter queue để reprocess sau."},
+{id:"ar6",t:"arch",lv:1,q:"API là gì? REST là gì?",
+ k:["API: contract giao tiếp giữa hai hệ thống","REST: kiểu thiết kế API dùng HTTP method GET, POST, PUT, DELETE","Payload thường là JSON"],
+ a:"API là contract quy định một hệ thống gọi hệ thống khác như thế nào: request gửi gì, response nhận gì, error ra sao. REST là kiểu thiết kế phổ biến dùng HTTP method: GET để read, POST để create, PUT hoặc PATCH để update, DELETE để delete. BA thường mô tả API bằng bảng field hoặc đọc API spec dạng OpenAPI (Swagger)."},
+// ---------- Data
+{id:"da1",t:"data",lv:3,q:"Vì sao không lưu amount bằng kiểu float?",
+ k:["Float có rounding error","0,1 + 0,2 ≠ 0,3","Dùng kiểu decimal hoặc string","Kèm currency code ISO 4217"],
+ a:"Float lưu xấp xỉ nên cộng nhiều lần sẽ lệch vài đồng, với ngân hàng là không chấp nhận được. R05 quy định amount là decimal dạng string kèm currency code ISO 4217, ví dụ \"1500000.00\" và \"VND\".",ref:"R05"},
+{id:"da2",t:"data",lv:2,q:"ACID là gì? Cho ví dụ trong Aegis.",
+ k:["Atomicity: all-or-nothing","Consistency, Isolation, Durability","Ví dụ: tạo journal entry và resolve exception trong cùng một transaction"],
+ a:"ACID là bốn tính chất của database transaction. Quan trọng nhất với BA là Atomicity: một nhóm thao tác phải all-or-nothing. Ví dụ: tạo adjustment entry và đổi status exception thành RESOLVED phải commit cùng nhau, không được có entry mà exception vẫn OPEN."},
+{id:"da3",t:"data",lv:2,q:"Vì sao journal entry và audit log không được update hay delete?",
+ k:["Data append-only (immutable)","Sai thì tạo reversal entry","Đáp ứng audit trail"],
+ a:"Audit cần thấy toàn bộ lịch sử. Nếu cho update, người có quyền có thể che giấu sai phạm. Vì vậy journal entry đã posting và audit log là append-only. Sai thì tạo reversal entry và entry mới, cả hai đều để lại audit trail."},
+{id:"da4",t:"data",lv:3,q:"Transaction lúc 23:30 thuộc business date nào?",
+ k:["Lưu timestamp theo UTC","Business date theo giờ Việt Nam (UTC+7) và cut-off time","BA phải chốt cut-off rule"],
+ a:"Hệ thống nên lưu timestamp theo UTC để thống nhất, nhưng business date tính theo giờ Việt Nam và cut-off time của ngân hàng hoặc NAPAS. Nếu cut-off là 23:00 thì transaction 23:30 thuộc business date hôm sau. BA phải ghi rule này rõ ràng, vì sai một ngày là reconciliation lệch cả file."},
+{id:"da5",t:"data",lv:2,q:"Chị đọc ERD như thế nào?",
+ k:["Entity (table), attribute (column)","Primary key, foreign key","Relationship 1–1, 1–n, n–n (cardinality)"],
+ a:"Mỗi hộp là một entity, tương ứng một table. Primary key định danh duy nhất mỗi record, foreign key trỏ sang table khác. Đường nối cho biết relationship và cardinality, ví dụ một reconciliation run có nhiều exception (1–n), một exception có nhiều journal entry. Từ ERD tôi kiểm tra requirement có thiếu data nào không."},
+// ---------- Concurrency & distributed
+{id:"sy1",t:"sys",lv:2,q:"Idempotency là gì và vì sao cần?",
+ k:["Gọi nhiều lần cho kết quả như gọi một lần","Message broker theo at-least-once delivery, có thể duplicate","Deduplication theo messageId"],
+ a:"Một operation idempotent là làm một lần hay mười lần thì kết quả vẫn như một lần. Message broker thường đảm bảo at-least-once delivery, network chập chờn có thể gửi duplicate. Nếu không xử lý, một transaction có thể bị ghi hai lần. Aegis lưu messageId đã xử lý và bỏ qua message duplicate; có test case TC-REC-B09 cho scenario này.",ref:"TC-REC-B09"},
+{id:"sy2",t:"sys",lv:2,q:"Eventual consistency là gì?",
+ k:["Data giữa các service có thể lệch tạm thời","Sau một khoảng thời gian sẽ consistent","Cần reconciliation EOD để chắc chắn"],
+ a:"Khi mỗi service có database riêng và giao tiếp bằng event, sẽ có lúc một bên đã ghi mà bên kia chưa nhận. Sau vài giây data sẽ consistent. BA phải chốt màn hình nào chấp nhận data stale và cần một bước reconciliation EOD để bắt các trường hợp lệch lâu."},
+{id:"sy3",t:"sys",lv:3,q:"Hai user cùng edit một limit record thì xử lý thế nào?",
+ k:["Optimistic locking theo version","User save sau nhận lỗi conflict","Cho xem bản mới nhất và nhập lại"],
+ a:"Mỗi record có version number. User save trước thành công và version tăng lên. User save sau gửi version cũ nên bị reject với 409 Conflict. UI báo 'Record vừa được người khác cập nhật', cho xem bản mới nhất và nhập lại. Đây là màn LIM-W2.",ref:"LIM-W2"},
+{id:"sy4",t:"sys",lv:1,q:"Pub/Sub hoặc Kafka dùng để làm gì?",
+ k:["Publisher đẩy event vào topic","Nhiều subscriber đăng ký nhận","Loose coupling giữa các service"],
+ a:"Đây là message broker trung gian truyền event. Publisher chỉ cần đẩy event vào một topic, không cần biết ai nhận. Các service quan tâm subscribe topic đó. Nhờ vậy thêm một subscriber mới không phải sửa publisher (loose coupling)."},
+// ---------- Security
+{id:"se1",t:"sec",lv:2,q:"Authentication và authorization khác nhau thế nào?",
+ k:["Authentication: anh là ai","Authorization: anh được làm gì","RBAC: Role-Based Access Control"],
+ a:"Authentication trả lời câu 'anh là ai', bằng password, OTP, SSO hoặc biometrics. Authorization trả lời câu 'anh được làm gì', thường theo RBAC với các role như Maker, Checker, Card Operations. 401 Unauthorized là chưa authenticate, 403 Forbidden là đã authenticate nhưng không có permission."},
+{id:"se2",t:"sec",lv:3,q:"Personal data trong eKYC cần những requirement gì?",
+ k:["Consent và cho phép withdraw consent","Data retention và deletion","Encryption at rest và in transit","Access log cho mỗi lần xem","Luật Bảo vệ dữ liệu cá nhân 2025"],
+ a:"Ảnh khuôn mặt (biometric data) và CCCD là sensitive personal data. Requirement gồm: lấy consent rõ ràng trước khi thu thập, cho khách withdraw consent, quy định retention period và cách deletion, encryption at rest và in transit, chỉ role được phép mới xem và mỗi lần xem đều ghi audit log. Căn cứ là Luật Bảo vệ dữ liệu cá nhân 2025 và văn bản hướng dẫn, chi tiết trong P01 và C12.",ref:"P01 · C12"},
+{id:"se3",t:"sec",lv:2,q:"Vì sao card number (PAN) chỉ hiện 4 số cuối?",
+ k:["Chuẩn PCI DSS","Data masking giảm risk data breach","Unmask phải có permission và audit log"],
+ a:"PCI DSS yêu cầu masking PAN khi hiển thị, chỉ hiện tối đa 6 số đầu và 4 số cuối. Aegis chỉ hiện 4 số cuối. User cần xem full PAN phải có permission riêng và mỗi lần unmask đều ghi audit log."},
+{id:"se4",t:"sec",lv:2,q:"Segregation of Duties (SoD) là gì?",
+ k:["Một người không được làm trọn một process nhạy cảm","Ví dụ: tạo và approve journal entry","Chống internal fraud"],
+ a:"SoD là nguyên tắc không để một người tự làm trọn một process nhạy cảm. Ví dụ Maker không được tự approve entry của mình, người tạo matching rule không được approve entry do rule đó sinh ra. Mục đích là chống internal fraud và human error."},
+// ---------- NFR & AI
+{id:"nf1",t:"nfr",lv:3,q:"Vì sao nên viết performance requirement theo p95/p99 thay vì average?",
+ k:["Average che giấu các request chậm","p99: 99% request nhanh hơn ngưỡng","Ví dụ: authorization p99 < 2 giây"],
+ a:"Average response time 1 giây vẫn có thể có 5% transaction mất 10 giây, khách đứng ở quầy sẽ bị decline. Viết theo percentile thì rõ hơn: 'p99 response time của authorization dưới 2 giây ở throughput 500 TPS'. Có metric, có load, QA test được.",ref:"R06"},
+{id:"nf2",t:"nfr",lv:2,q:"FAR và FRR là gì? Trade-off thế nào?",
+ k:["FAR (False Acceptance Rate): nhận nhầm người khác","FRR (False Rejection Rate): từ chối nhầm chính chủ","Hạ threshold: FRR giảm, FAR tăng","Ngân hàng ưu tiên FAR thấp"],
+ a:"FAR là tỷ lệ chấp nhận nhầm người khác, FRR là tỷ lệ từ chối nhầm chính chủ. Hai metric kéo ngược nhau: hạ threshold thì khách dễ pass hơn nhưng kẻ gian cũng dễ pass. Ngân hàng thường ưu tiên FAR thấp và dùng vùng 'Needs review' để giảm tác động của FRR."},
+{id:"nf3",t:"nfr",lv:2,q:"AI trong Reconciliation giúp gì và BA cần lưu ý gì?",
+ k:["Gợi ý root cause của exception","Explainable AI: top-3 root cause kèm probability","Human-in-the-loop: người quyết định cuối cùng"],
+ a:"AI gợi ý root cause của exception và cách xử lý, kèm top-3 root cause và probability để user hiểu vì sao (explainable AI). BA cần lưu ý: AI chỉ recommend, người quyết định (human-in-the-loop); phải đo accuracy (precision, recall); có feedback loop khi AI gợi ý sai để cải thiện model.",ref:"REC-05"},
+{id:"nf4",t:"nfr",lv:1,q:"Non-functional requirements gồm những nhóm nào?",
+ k:["Performance, reliability, availability, security, usability, maintainability, compatibility","Chuẩn ISO/IEC 25010","Phải measurable"],
+ a:"Theo ISO/IEC 25010 có các nhóm chính: performance efficiency, reliability và availability, security, usability (gồm accessibility theo WCAG), maintainability, compatibility, portability. Mỗi NFR phải measurable, ví dụ 'availability 99,9% mỗi tháng'."},
+// ---------- BA practice
+{id:"ba1",t:"ba",lv:2,q:"BRD, SRS và user story khác nhau thế nào?",
+ k:["BRD: vì sao làm, business objective","SRS: hệ thống phải làm gì, chi tiết, theo ISO 29148","User story: đơn vị nhỏ trong product backlog, có acceptance criteria"],
+ a:"BRD mô tả business problem, business objective, scope và stakeholders. SRS mô tả chi tiết hệ thống phải làm gì: functional requirements, business rules, data, NFR; Aegis viết theo ISO/IEC/IEEE 29148. User story là item nhỏ trong product backlog dạng 'As a…, I want…, so that…', kèm acceptance criteria Given/When/Then."},
+{id:"ba2",t:"ba",lv:3,q:"Một requirement tốt cần những tiêu chí gì?",
+ k:["Unambiguous","Verifiable (testable)","Traceable","Feasible, necessary, consistent, complete"],
+ a:"Theo ISO 29148, requirement tốt phải necessary, unambiguous, complete, consistent, feasible, verifiable và traceable. Ví dụ xấu: 'hệ thống phải nhanh'. Ví dụ tốt: 'p99 response time của API search exception dưới 1 giây với 1 triệu record'."},
+{id:"ba3",t:"ba",lv:3,q:"Requirements Traceability Matrix (RTM) dùng để làm gì?",
+ k:["Trace BR → FR/REQ → design → test case → UAT","Phát hiện requirement chưa có test coverage","Impact analysis khi requirement thay đổi"],
+ a:"RTM trace từ business requirement sang functional requirement, test case và kết quả UAT. Nhìn vào là biết requirement nào chưa có test coverage, test case nào không gắn requirement nào. Khi một requirement thay đổi, RTM giúp làm impact analysis: phải sửa và retest những gì."},
+{id:"ba4",t:"ba",lv:2,q:"Chị dùng những loại diagram nào và khi nào?",
+ k:["BPMN: business process nhiều role","Use case diagram: scope chức năng","State diagram: lifecycle object","Sequence diagram: tương tác giữa các hệ thống","C4 model: architecture overview","ERD: data model"],
+ a:"BPMN khi mô tả business process có nhiều role như xử lý exception trong Reconciliation. Use case diagram để chốt scope. State diagram cho lifecycle của exception, hồ sơ eKYC. Sequence diagram cho flow authorization giữa POS, card network và issuer. C4 model để giải thích architecture cho stakeholder không chuyên. ERD để làm rõ data model."},
+{id:"ba5",t:"ba",lv:2,q:"Kỹ thuật requirements elicitation chị hay dùng?",
+ k:["Interview, workshop","Observation (job shadowing)","Document analysis, regulation review","Prototyping để validate sớm"],
+ a:"Tôi bắt đầu bằng document analysis và đọc regulation, rồi interview từng nhóm stakeholder, sau đó tổ chức workshop để chốt điểm còn tranh luận. Với Aegis, tôi làm clickable prototype để user feedback sớm, vì nhìn UI thật dễ phát hiện gap hơn đọc tài liệu."},
+{id:"ba6",t:"ba",lv:1,q:"BABOK là gì?",
+ k:["Body of knowledge của nghề BA do IIBA phát hành","6 knowledge areas","Nền cho chứng chỉ ECBA, CCBA, CBAP"],
+ a:"BABOK Guide là body of knowledge chuẩn của nghề BA do IIBA phát hành, gồm 6 knowledge areas: Business Analysis Planning and Monitoring, Elicitation and Collaboration, Requirements Life Cycle Management, Strategy Analysis, Requirements Analysis and Design Definition, Solution Evaluation. Đây là nền cho các chứng chỉ ECBA, CCBA, CBAP."},
+// ---------- Tình huống
+{id:"si1",t:"sit",lv:3,q:"Hai stakeholder đưa requirement mâu thuẫn nhau, chị làm gì?",
+ k:["Làm rõ business objective đằng sau từng requirement","Đưa data, regulation, risk","Đề xuất option","Người có thẩm quyền quyết, ghi vào decision log"],
+ a:"Ví dụ Operations muốn hạ threshold face match để giảm hồ sơ pending, còn Compliance muốn giữ chặt. Tôi làm rõ objective của mỗi bên, đưa data về FRR và fraud risk, rồi đề xuất option trung gian như thêm vùng 'Needs review'. Người có thẩm quyền (Product Owner hoặc Risk Committee) quyết định, tôi ghi vào decision log và cập nhật tài liệu."},
+{id:"si2",t:"sit",lv:3,q:"Dev nói requirement không kịp làm trong sprint này. Chị xử lý thế nào?",
+ k:["Hiểu lý do: technical hay capacity","Split story, giữ phần giá trị cốt lõi (MVP)","Thống nhất priority với PO"],
+ a:"Tôi hỏi vướng ở đâu: thiếu thông tin, technical complexity hay không đủ capacity. Nếu là capacity, tôi cùng PO split story: làm trước phần cốt lõi, ví dụ exact match, để N:1 match sang sprint sau. Nếu là technical, tôi tìm alternative solution vẫn đạt business objective."},
+{id:"si3",t:"sit",lv:2,q:"Requirement thay đổi khi đã gần UAT. Chị làm gì?",
+ k:["Impact analysis bằng RTM","Báo PO effort và risk","Theo quy trình change request","Cập nhật tài liệu và test case"],
+ a:"Tôi dùng RTM làm impact analysis: thay đổi ảnh hưởng requirement, màn hình, API và test case nào, estimate cùng Dev và QA, rồi báo PO effort và risk trễ timeline. Nếu được approve, tôi tạo change request, cập nhật SRS, test case và version history của tài liệu."},
+{id:"si4",t:"sit",lv:2,q:"User nói 'màn hình này khó dùng'. Chị làm gì tiếp?",
+ k:["Hỏi cụ thể: bước nào, lúc nào","Observation khi họ dùng thật","Đo bằng usability metric","Đề xuất fix, validate lại"],
+ a:"Tôi hỏi cụ thể họ đang làm task gì và vướng ở bước nào, tốt nhất là quan sát họ thao tác thật. Sau đó ghi lại pain point, đề xuất cách fix, làm prototype nhanh để họ test lại. Ví dụ với màn face check của app eKYC, feedback 'khó hiểu' dẫn tới việc thêm step-by-step guidance và mascot minh hoạ động tác."},
+{id:"si5",t:"sit",lv:3,q:"Nếu chị phát hiện một critical bug ngay trước ngày go-live?",
+ k:["Đánh giá impact: tiền, khách, compliance","Escalate ngay cho PO và PM, kèm evidence","Đề xuất option: delay go-live, tắt feature flag, workaround","Không tự quyết thay người có thẩm quyền"],
+ a:"Tôi xác minh bug, ghi steps to reproduce và đánh giá impact: có mất tiền, data breach hay vi phạm regulation không. Sau đó escalate ngay cho PO và PM kèm evidence và các option như delay go-live, tắt tính năng bằng feature flag hoặc workaround tạm thời. Quyết định thuộc người có thẩm quyền; tôi đảm bảo họ có đủ thông tin để quyết."}
+];
+
+const KEY = "aegis-ba-prep-v1";
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch(e) {} };
+
+const state = { topic:"all", mode:"list", q:"", todo:false, showAll:false, open:new Set(), drillId:null, drillShown:false };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d");
+
+function filtered(){
+  const nq = norm(state.q.trim());
+  return Q.filter(x => (state.topic==="all" || x.t===state.topic)
+    && (!state.todo || !done.has(x.id))
+    && (!nq || norm(x.q+" "+x.a+" "+x.k.join(" ")+" "+(x.ref||"")).includes(nq)));
+}
+
+function renderTopics(){
+  const counts = {}; Q.forEach(x => counts[x.t]=(counts[x.t]||0)+1);
+  const items = [["all","Tất cả",Q.length], ...Object.entries(TOPICS).map(([k,v])=>[k,v,counts[k]||0])];
+  $("#topics").innerHTML = items.map(([k,v,n]) => {
+    const d = k==="all" ? Q.filter(x=>done.has(x.id)).length : Q.filter(x=>x.t===k && done.has(x.id)).length;
+    return `<button class="topic" data-t="${k}" aria-pressed="${state.topic===k}"><span>${esc(v)}</span><span>${d}/${n}</span></button>`;
+  }).join("");
+}
+
+function answerHTML(x){
+  return `<div class="ans">
+    <h3>Ý chính cần nói</h3><ul>${x.k.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+    <h3>Đáp án mẫu</h3><p class="model">${esc(x.a)}</p>
+    ${x.trap?`<p class="trap"><b>Bẫy cần tránh:</b> ${esc(x.trap)}</p>`:""}
+  </div>`;
+}
+function metaHTML(x){
+  return `<div class="meta"><span class="pill">${esc(TOPICS[x.t])}</span><span class="pill lv${x.lv}">${LV[x.lv]}</span>${x.ref?`<span class="ref">${esc(x.ref)}</span>`:""}</div>`;
+}
+
+function renderList(){
+  const list = filtered();
+  if(!list.length){ $("#main").innerHTML = `<div class="card empty">Không có câu nào khớp bộ lọc. Thử bỏ ô "Chỉ câu chưa thuộc" hoặc đổi từ khoá.</div>`; return; }
+  $("#main").innerHTML = `<div class="toolbar"><span>${list.length} câu</span><span>Tự trả lời thành tiếng trước, rồi mới mở đáp án.</span></div>` +
+    list.map(x => {
+      const open = state.showAll || state.open.has(x.id), isDone = done.has(x.id);
+      return `<article class="card ${isDone?"done":""}">
+        ${metaHTML(x)}
+        <p class="q">${esc(x.q)}</p>
+        ${open?answerHTML(x):""}
+        <div class="row">
+          <button class="btn" data-toggle="${x.id}" aria-expanded="${open}">${open?"Ẩn đáp án":"Xem đáp án"}</button>
+          <button class="btn ${isDone?"good":""}" data-done="${x.id}" aria-pressed="${isDone}">${isDone?"✓ Đã thuộc":"Đánh dấu đã thuộc"}</button>
+        </div>
+      </article>`;
+    }).join("");
+}
+
+function pickDrill(){
+  const pool = filtered().filter(x => !done.has(x.id));
+  const src = pool.length ? pool : filtered();
+  if(!src.length){ state.drillId=null; return; }
+  let next; do { next = src[Math.floor(Math.random()*src.length)]; } while(src.length>1 && next.id===state.drillId);
+  state.drillId = next.id; state.drillShown = false;
+}
+function renderDrill(){
+  if(!state.drillId || !filtered().some(x=>x.id===state.drillId)) pickDrill();
+  const x = Q.find(y=>y.id===state.drillId);
+  if(!x){ $("#main").innerHTML = `<div class="card empty">Không có câu nào khớp bộ lọc.</div>`; return; }
+  const left = filtered().filter(y=>!done.has(y.id)).length;
+  $("#main").innerHTML = `<div class="drill">
+    <div class="toolbar"><span>Còn ${left} câu chưa thuộc trong bộ lọc này</span><span>Bấm phím cách để mở đáp án</span></div>
+    <article class="card">
+      ${metaHTML(x)}
+      <p class="q">${esc(x.q)}</p>
+      ${state.drillShown?answerHTML(x):`<p style="color:var(--muted);margin:0">Trả lời thành tiếng trong khoảng 1 phút, rồi mở đáp án để so.</p>`}
+      <div class="row">
+        ${state.drillShown
+          ? `<button class="btn good" data-drill="know">Đã thuộc, câu tiếp</button><button class="btn" data-drill="again">Ôn lại sau</button>`
+          : `<button class="btn primary" data-drill="show">Xem đáp án</button><button class="btn" data-drill="skip">Bỏ qua</button>`}
+      </div>
+    </article></div>`;
+}
+
+function render(){
+  $("#totalCount").textContent = Q.length;
+  $("#doneCount").textContent = done.size;
+  $("#barFill").style.width = (done.size/Q.length*100)+"%";
+  $("#modeList").setAttribute("aria-pressed", state.mode==="list");
+  $("#modeDrill").setAttribute("aria-pressed", state.mode==="drill");
+  renderTopics();
+  state.mode==="list" ? renderList() : renderDrill();
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.t){ state.topic=b.dataset.t; state.drillId=null; render(); }
+  else if(b.dataset.toggle){ const id=b.dataset.toggle; state.open.has(id)?state.open.delete(id):state.open.add(id); render(); }
+  else if(b.dataset.done){ const id=b.dataset.done; done.has(id)?done.delete(id):done.add(id); save(); render(); }
+  else if(b.dataset.drill){
+    const a=b.dataset.drill;
+    if(a==="show") state.drillShown=true;
+    else { if(a==="know"){ done.add(state.drillId); save(); } pickDrill(); }
+    render();
+  }
+});
+$("#modeList").onclick = () => { state.mode="list"; render(); };
+$("#modeDrill").onclick = () => { state.mode="drill"; pickDrill(); render(); };
+$("#search").oninput = e => { state.q=e.target.value; state.drillId=null; render(); };
+$("#onlyTodo").onchange = e => { state.todo=e.target.checked; state.drillId=null; render(); };
+$("#showAll").onchange = e => { state.showAll=e.target.checked; render(); };
+let armed=false;
+$("#reset").onclick = () => {
+  if(!armed){ armed=true; $("#resetConfirm").hidden=false; setTimeout(()=>{armed=false;$("#resetConfirm").hidden=true;},4000); return; }
+  done.clear(); save(); armed=false; $("#resetConfirm").hidden=true; render();
+};
+document.addEventListener("keydown", e => {
+  if(state.mode!=="drill" || e.target.matches("input")) return;
+  if(e.code==="Space" && !state.drillShown){ e.preventDefault(); state.drillShown=true; render(); }
+});
+render();
+</script>

@@ -15,7 +15,7 @@ File này tóm tắt một phiên làm việc dài với Claude Code để một
 
 | Việc | Kết quả |
 |---|---|
-| Trang ôn phỏng vấn BA Aegis | File HTML `ba-interview-aegis.html`, 53 câu theo 10 nhóm (intro, eKYC, Reconciliation, Credit limit, Architecture, Data, System design, Security, NFR, BA, Tình huống) – có ý chính và đáp án mẫu. **Lưu ý:** file nằm trong thư mục tạm của phiên cũ, chưa có trên git. |
+| Trang ôn phỏng vấn BA Aegis | [`notes/ba-interview-aegis.html`](ba-interview-aegis.html), 53 câu theo 10 nhóm (intro, eKYC, Reconciliation, Credit limit, Architecture, Data, System design, Security, NFR, BA, Tình huống) – có ý chính và đáp án mẫu. |
 | Giải thích kiến thức | Microservices và giao tiếp bằng event qua Pub/Sub; khác nhau giữa verify (authentication) và authorize (authorization) |
 | Đối chiếu JD | So JD tuyển BA với những gì Aegis đã có; phần thiếu là Open API / thanh toán quốc tế → làm Module 4 |
 | Module 4 · Open API & Payment Hub | 6 tài liệu H01–H06 trong `docs/04-open-api-payment-hub/` – PR #3 (đã merge) |
@@ -42,7 +42,6 @@ Các ID này cũng nằm trong `tools/diagrams/confluence-ids.json` để `tocon
 - **Phiên khác đang làm UI Payment Hub** (`src/ops/PaymentHub.tsx`, route `src/app/payments/`, sửa H01–H05) – chưa commit, không thuộc phiên này.
 - Trang Confluence 16351233 vẫn giữ tiêu đề cũ "eKYC, Đối soát, Hạn mức" (chưa thêm "Open API").
 - Module 4 chờ: PO duyệt phạm vi, Pháp chế đối chiếu TT 64/2024 (Điều 6, 15, Phụ lục 01), quyết định mua hay tự xây Payment Hub (D-OAP-05, gộp vào SCRUM-89).
-- Trang ôn phỏng vấn HTML chưa được lưu lên git (chị cần quyết định có đưa lên repo public không).
 
 ## 4. Tiến độ ôn phỏng vấn
 
@@ -92,6 +91,7 @@ Các ID này cũng nằm trong `tools/diagrams/confluence-ids.json` để `tocon
 
 - Repo: https://github.com/handao2303/aegis-ekyc-ui
 - Live demo: https://handao2303.github.io/aegis-ekyc-ui/
+- Trang ôn phỏng vấn: [`notes/ba-interview-aegis.html`](ba-interview-aegis.html) (tải về rồi mở bằng trình duyệt)
 - Mục lục tài liệu: [`docs/README.md`](../docs/README.md)
 - Confluence space SCRUM, trang gốc "Tài liệu Aegis": https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/16351233
 - Epic Module 4: https://baohandao2303.atlassian.net/browse/SCRUM-88
