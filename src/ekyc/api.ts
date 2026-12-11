@@ -18,6 +18,7 @@ export function apiBase(): string | null {
     if (saved) return saved;
   } catch { /* trình duyệt chặn storage */ }
   const { hostname, protocol, origin } = window.location;
+  if (process.env.NEXT_PUBLIC_API_MODE === "same-origin") return `${origin}/ekyc-api`;
   if (PRIVATE.test(hostname) && protocol === "http:") return `http://${hostname}:8787`;
   // Link HTTPS tạm (Cloudflare Tunnel) trỏ về Next dev: gọi backend qua proxy cùng nguồn /ekyc-api
   if (hostname.endsWith(".trycloudflare.com")) return `${origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ekyc-api`;

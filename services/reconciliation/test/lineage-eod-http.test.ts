@@ -33,8 +33,10 @@ test("TC-REC-B08: truy vết theo entry_id, case_id, txn_id trả đủ chuỗi 
 test("TC-REC-B08: bản ghi mồ côi (thiếu khoá liên kết) bị báo trong integrity.orphans", () => {
   const svc = setup();
   const c = caseByRef(svc, "FT2611094410");
-  svc.db.raw.exec("PRAGMA foreign_keys = OFF");
+  // Tắt kiểm tra khoá ngoại để cố ý tạo bản ghi mồ côi (Postgres: session_replication_role, cần quyền superuser)
+  svc.db.driver.exec(svc.db.kind === "postgres" ? "SET session_replication_role = replica" : "PRAGMA foreign_keys = OFF");
   svc.db.run("DELETE FROM match_items WHERE match_id = (SELECT match_id FROM exception_cases WHERE case_id = ?)", c.case_id);
+  if (svc.db.kind === "postgres") svc.db.driver.exec("SET session_replication_role = origin");
   const l = svc.lineage({ case_id: c.case_id });
   assert.equal(l.integrity.ok, false);
   assert.match(l.integrity.orphans.join(" "), /không có giao dịch/);

@@ -166,7 +166,7 @@ export class EkycService {
     if (ch && ch.send_count >= cfg.otp_max_sends) throw new ApiError(429, "OTP_SEND_LIMIT", "Đã gửi mã quá số lần cho phép trong phiên này");
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     this.db.run(`INSERT INTO otp_challenges (session_id, code_hash, expires_at, attempts, send_count, sent_at, locked_until) VALUES (?, ?, ?, 0, 1, ?, NULL)
-      ON CONFLICT(session_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, send_count = send_count + 1, sent_at = excluded.sent_at, locked_until = NULL`,
+      ON CONFLICT(session_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, send_count = otp_challenges.send_count + 1, sent_at = excluded.sent_at, locked_until = NULL`,
       id, this.otpHash(id, code), now + cfg.otp_ttl_seconds * 1000, now);
     // Không bao giờ lưu mã OTP vào nhật ký thông báo
     this.notify(id, "OTP_PHONE_VERIFY", ["SMS"], s.phone, {});
@@ -562,7 +562,8 @@ export class EkycService {
     const now = clock.now();
     this.db.patchSession(id, { status: "REFER", reasons_json: JSON.stringify(reasons), queued_at: now, sla_paused_at: null, sla_paused_ms: 0 });
     // Số tài khoản khách chọn được giữ đến hết SLA xét duyệt + 1 giờ (C19 §7)
-    this.db.run("UPDATE account_reservations SET expires_at = MAX(expires_at, ?) WHERE session_id = ?", now + (this.cfg().sla_hours + 1) * H, id);
+    const until = now + (this.cfg().sla_hours + 1) * H;
+    this.db.run("UPDATE account_reservations SET expires_at = CASE WHEN expires_at > ? THEN expires_at ELSE ? END WHERE session_id = ?", until, until, id);
     this.audit(id, SYSTEM, "REFERRED", { after: reasons });
     this.event("ekyc.decision.referred", id, { reasons });
     this.notify(id, "EKYC_UNDER_REVIEW", ["PUSH"], phone, { hours: this.cfg().sla_hours });
@@ -826,12 +827,12 @@ export class EkycService {
     if (items.includes("OTHER") && !input.message?.trim()) throw new ApiError(422, "VALIDATION", "Hạng mục Khác cần lời nhắn");
     if (input.message && FORBIDDEN_MESSAGE.test(input.message)) throw new ApiError(422, "FORBIDDEN_CONTENT", "Lời nhắn không được nhắc PEP, AML, CIC");
     const deadline = now + cfg.info_deadline_days * D;
-    const r = this.db.run("INSERT INTO info_requests (session_id, items_json, message, requested_by, requested_at, deadline_at, status) VALUES (?, ?, ?, ?, ?, ?, 'OPEN')",
+    const r = this.db.get<{ id: number }>("INSERT INTO info_requests (session_id, items_json, message, requested_by, requested_at, deadline_at, status) VALUES (?, ?, ?, ?, ?, ?, 'OPEN') RETURNING id",
       id, JSON.stringify(items), input.message ?? null, viewer.id, now, deadline);
     this.db.patchSession(id, { status: "PENDING_CUSTOMER_INFO", info_request_count: s.info_request_count + 1, sla_paused_at: now, staff_activity_at: now, assignee_id: null, resubmitted: 0 });
     this.audit(id, viewer, "INFO_REQUESTED", { after: { items, message: input.message ?? null } });
     this.event("ekyc.info.requested", id, { items });
-    this.notify(id, "EKYC_INFO_REQUESTED", ["PUSH", "SMS"], s.phone, { items, deadline_at: deadline, deep_link: `aegis://ekyc/info-request/${r.lastInsertRowid}` });
+    this.notify(id, "EKYC_INFO_REQUESTED", ["PUSH", "SMS"], s.phone, { items, deadline_at: deadline, deep_link: `aegis://ekyc/info-request/${r!.id}` });
     return this.item(this.session(id), viewer);
   }
 
@@ -917,10 +918,10 @@ export class EkycService {
     }
     if (!input.reason || input.reason.trim().length < 10) throw new ApiError(422, "VALIDATION", "Lý do thay đổi tối thiểu 10 ký tự");
     if (JSON.stringify(value) === JSON.stringify(cur)) throw new ApiError(422, "VALIDATION", "Giá trị mới giống giá trị hiện tại");
-    const r = this.db.run("INSERT INTO config_changes (key, old_value, new_value, reason, requested_by, status, created_at) VALUES (?, ?, ?, ?, ?, 'PENDING', ?)",
+    const r = this.db.get<{ id: number }>("INSERT INTO config_changes (key, old_value, new_value, reason, requested_by, status, created_at) VALUES (?, ?, ?, ?, ?, 'PENDING', ?) RETURNING id",
       key, JSON.stringify(cur), JSON.stringify(value), input.reason, viewer.id, clock.now());
     this.audit(null, viewer, "CONFIG_CHANGE_REQUESTED", { before: { [key]: cur }, after: { [key]: value }, reason: input.reason });
-    return { id: Number(r.lastInsertRowid), status: "PENDING" };
+    return { id: Number(r!.id), status: "PENDING" };
   }
   decideConfigChange(viewer: Staff, changeId: number, approve: boolean) {
     const c = this.db.get("SELECT * FROM config_changes WHERE id = ?", changeId);

@@ -1,12 +1,11 @@
 /* Lưu trữ reconciliation-service – lược đồ theo R05 §2–§3 (11 bảng nghiệp vụ + audit, config, idempotency).
-   Chạy local bằng node:sqlite; production là Cloud SQL Postgres (A01 §2). Chỉ dùng kiểu giao nhau của hai bên.
+   Chạy local và test bằng node:sqlite; chạy thật bằng Postgres (DB_PATH=postgres://…, A01 §2).
+   Câu SQL chỉ dùng phần giao nhau của hai bên; chỗ khác nhau do sqldb.ts chuyển đổi.
 
    Quy ước tiền: lưu số nguyên đơn vị nhỏ nhất (minor unit, 1/100) ở cột *_minor – không dùng số thực (R05 §1). */
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { openDriver, toPgSchema, type Row, type SqlDriver } from "./sqldb.ts";
 
-export type Row = Record<string, any>;
+export type { Row };
 
 /** Đồng hồ dùng chung – test và seed tua thời gian bằng clock.set()/advance() */
 export const clock = {
@@ -295,31 +294,31 @@ CREATE TRIGGER IF NOT EXISTS gl_line_posted_no_delete BEFORE DELETE ON gl_lines
 `;
 
 export class Db {
-  raw: DatabaseSync;
+  readonly driver: SqlDriver;
   constructor(path = ":memory:") {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.raw = new DatabaseSync(path);
-    this.raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-    this.raw.exec(SCHEMA);
+    this.driver = openDriver(path);
+    this.driver.exec(this.driver.kind === "postgres" ? toPgSchema(SCHEMA) : SCHEMA);
   }
-  all<T = Row>(sql: string, ...p: any[]): T[] { return this.raw.prepare(sql).all(...p) as T[]; }
-  get<T = Row>(sql: string, ...p: any[]): T | undefined { return this.raw.prepare(sql).get(...p) as T | undefined; }
-  run(sql: string, ...p: any[]) { return this.raw.prepare(sql).run(...p); }
+  get kind() { return this.driver.kind; }
+  all<T = Row>(sql: string, ...p: any[]): T[] { return this.driver.all<T>(sql, p); }
+  get<T = Row>(sql: string, ...p: any[]): T | undefined { return this.driver.all<T>(sql, p)[0]; }
+  run(sql: string, ...p: any[]) { return this.driver.run(sql, p); }
+  close() { this.driver.close(); }
 
   /** Giao dịch DB lồng được: chỉ lớp ngoài cùng BEGIN/COMMIT, lớp trong dùng SAVEPOINT */
   private depth = 0;
   tx<T>(fn: () => T): T {
     const sp = `sp${this.depth}`;
-    this.raw.exec(this.depth === 0 ? "BEGIN IMMEDIATE" : `SAVEPOINT ${sp}`);
+    if (this.depth === 0) this.driver.begin(); else this.driver.exec(`SAVEPOINT ${sp}`);
     this.depth++;
     try {
       const r = fn();
       this.depth--;
-      this.raw.exec(this.depth === 0 ? "COMMIT" : `RELEASE ${sp}`);
+      this.driver.exec(this.depth === 0 ? "COMMIT" : `RELEASE ${sp}`);
       return r;
     } catch (e) {
       this.depth--;
-      this.raw.exec(this.depth === 0 ? "ROLLBACK" : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
+      this.driver.exec(this.depth === 0 ? "ROLLBACK" : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
       throw e;
     }
   }

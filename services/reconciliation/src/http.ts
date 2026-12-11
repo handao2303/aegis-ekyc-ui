@@ -135,7 +135,7 @@ export function createApp(svc: RecService, opts: { dev?: boolean; resetDb?: () =
         res.writeHead(200, { "content-type": o.type, "cache-control": "no-store", ...(o.filename ? { "content-disposition": `attachment; filename="${o.filename}"` } : {}) });
         return res.end(o.__raw);
       }
-      if (idemKey) svc.db.run("INSERT OR IGNORE INTO idempotency(key, actor_id, route, status, response, created_at) VALUES(?,?,?,?,?,?)",
+      if (idemKey) svc.db.run("INSERT INTO idempotency(key, actor_id, route, status, response, created_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
         idemKey, staffId ?? "-", url.pathname, 200, JSON.stringify(out), clock.now());
       sendJson(res, 200, out);
     } catch (e) {

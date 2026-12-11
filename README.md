@@ -103,13 +103,15 @@ npm run dev        # http://localhost:5179
 | `npm run start` | Serve `out/` locally |
 | `npm run lint` | Type-check with `tsc --noEmit` |
 | `npm run dev:all` | Start the web app, `ekyc-service` and `reconciliation-service` together |
-| `npm run test:server` | Run the eKYC backend tests (86 tests) |
+| `npm run test:server` | Run the eKYC backend tests (89 tests) |
 | `npm run test:rec` | Run the reconciliation-service tests (56 tests) |
 | `npm run deploy` | Build with the GitHub Pages base path and publish to `gh-pages` |
+| `npm run stack:up` | Run the full system in Docker (Postgres, both services, web, Cloudflare Tunnel) and print an https link for your phone |
+| `npm run stack:url` / `stack:logs` / `stack:down` | Show the link and demo password, follow logs, stop (data is kept) |
 
 ## Running with the backend
 
-The eKYC flow and the Compliance queue can run against a real backend, [`server/`](server/README.md) (Node 23, no dependencies, SQLite locally). Module 2 has its own service, [`services/reconciliation`](services/reconciliation/README.md).
+The eKYC flow and the Compliance queue can run against a real backend, [`server/`](server/README.md) (Node 23, SQLite locally, Postgres in Docker). Module 2 has its own service, [`services/reconciliation`](services/reconciliation/README.md).
 
 ```bash
 npm run dev:all    # ekyc-service on :8787, reconciliation-service, web on :5179
@@ -118,6 +120,16 @@ npm run dev:all    # ekyc-service on :8787, reconciliation-service, web on :5179
 - The web app detects the backend automatically on `localhost` or a LAN IP. Use `?api=<url>` to point elsewhere or `?api=off` for the offline demo.
 - **Customer app:** pick a test profile **TD-01 → TD-29** on the first screen. Without a backend the same profiles are simulated in the browser (`src/ekyc/demo.ts`), so every branch can be tried on the live demo. The outcome (STP, REFER, REJECTED, duplicate customer, expired ID…) comes from the backend.
 - **Compliance:** switch user in the left menu (Officer, second Officer, Team lead, CS) to try maker-checker, two-person threshold changes and masked views.
+
+## Running the full system with Docker
+
+Postgres, `ekyc-service`, `reconciliation-service` and the web app run as containers behind a Caddy gateway, and a Cloudflare Tunnel gives an https link that works on any phone network. Requires Docker Desktop.
+
+```bash
+npm run stack:up   # first run builds the images and creates .env with random secrets
+```
+
+The command prints the phone link (`https://….trycloudflare.com/app/`), the demo login and the staff pages. Data stays in the `pgdata` volume across restarts. Both services pass their full test suites on SQLite and on Postgres, and CI runs both on every pull request. Details, backup and troubleshooting: [A04 Deployment runbook](docs/00-overview/A04-deployment-docker-cloudflare.md).
 
 ## Testing on iPhone
 
@@ -148,7 +160,8 @@ Every page is exported as static HTML that hydrates in the browser, so no server
 | **Tailwind CSS 3.4** | Used only as a mapping layer to CSS tokens (`tailwind.config.js`), so re-theming means editing `tokens.css` only |
 | **CSS custom properties** | One token source for web and React Native; light and dark themes switch through variables |
 | **lucide-react** | Consistent, lightweight, tree-shakeable icons |
-| **Node.js + SQLite** | Dependency-free backend services for eKYC and reconciliation |
+| **Node.js + SQLite / Postgres** | Backend services for eKYC and reconciliation: SQLite for local runs and fast tests, Postgres 16 in Docker; one SQL layer (`sqldb.ts`) for both |
+| **Docker Compose + Caddy + Cloudflare Tunnel** | One command runs the whole system on a Mac with a gateway, demo password and an https link for phones |
 | **SwiftUI** | Native iOS document scanning with camera MRZ and NFC chip reading |
 
 ## Project structure

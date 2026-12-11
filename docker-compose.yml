@@ -1,0 +1,91 @@
+# Aegis chạy đủ bộ trên một máy: Postgres + ekyc-service + rec-service + Caddy (giao diện, gateway) + Cloudflare Tunnel.
+# Lần đầu:  npm run stack:up   (tự tạo .env với mật khẩu ngẫu nhiên, build, chạy, in link https cho điện thoại)
+# Hướng dẫn: docs/00-overview/D02-docker-cloudflare-runbook.md
+name: aegis
+
+x-service-env: &service-env
+  NODE_ENV: production
+  GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Chạy npm run stack:init để tạo file .env}
+  LOG: "1"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chạy npm run stack:init để tạo file .env}
+      POSTGRES_DB: aegis_ekyc
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+    # Chỉ mở cho chính máy này (để xem bảng bằng TablePlus, DBeaver…), không mở ra mạng
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis_ekyc && psql -U aegis -d aegis_rec -c 'select 1' >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ekyc:
+    build: ./server
+    image: aegis/ekyc-service:local
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      DB_PATH: postgres://aegis:${POSTGRES_PASSWORD}@db:5432/aegis_ekyc
+      ID_HASH_SALT: ${ID_HASH_SALT:?Chạy npm run stack:init để tạo file .env}
+      # Bản demo chưa nối SMS Gateway: mã OTP hiện ngay trên màn hình. Tắt (0) khi có SMS thật.
+      AEGIS_SANDBOX: ${AEGIS_SANDBOX:-1}
+    depends_on:
+      db: { condition: service_healthy }
+
+  rec:
+    build: ./services/reconciliation
+    image: aegis/rec-service:local
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      DB_PATH: postgres://aegis:${POSTGRES_PASSWORD}@db:5432/aegis_rec
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    image: aegis/web:local
+    restart: unless-stopped
+    environment:
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET}
+      DEMO_USER: ${DEMO_USER:-aegis}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Chạy npm run stack:init để tạo file .env}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      ekyc: { condition: service_healthy }
+      rec: { condition: service_healthy }
+
+  # Link https tạm (…trycloudflare.com), đổi mỗi lần khởi động lại; xem link: npm run stack:url
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:80
+    depends_on: [web]
+    profiles: ["quick-tunnel"]
+
+  # Link cố định trên tên miền riêng: tạo tunnel trên Cloudflare, dán TUNNEL_TOKEN vào .env,
+  # rồi chạy với COMPOSE_PROFILES=named-tunnel
+  tunnel-named:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [web]
+    profiles: ["named-tunnel"]
+
+volumes:
+  pgdata:
