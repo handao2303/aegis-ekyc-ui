@@ -1,7 +1,8 @@
-/* Khởi chạy reconciliation-service: npm start (cổng 8788, dữ liệu ở data/rec.db) */
+/* Khởi chạy reconciliation-service: npm start (cổng 8788). Dữ liệu: data/rec.db, hoặc Postgres khi DB_PATH=postgres://… (Docker) */
 import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Db } from "./db.ts";
+import { isPostgresUrl } from "./sqldb.ts";
 import { RecService } from "./service.ts";
 import { createApp } from "./http.ts";
 import { seedIfEmpty } from "./seed.ts";
@@ -16,7 +17,13 @@ const svc = new RecService(new Db(DB_PATH));
 if (seedIfEmpty(svc)) console.log("Đã tạo dữ liệu mẫu");
 
 const resetDb = () => {
-  svc.db.raw.close();
+  if (isPostgresUrl(DB_PATH)) {
+    // Postgres: xoá toàn bộ bảng của database này rồi tạo lại lược đồ
+    svc.db.run("DROP SCHEMA IF EXISTS public CASCADE");
+    svc.db.run("CREATE SCHEMA public");
+    return new Db(DB_PATH);
+  }
+  svc.db.close();
   for (const f of [DB_PATH, DB_PATH + "-wal", DB_PATH + "-shm"]) rmSync(f, { force: true });
   return new Db(DB_PATH);
 };

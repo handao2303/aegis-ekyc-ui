@@ -35,10 +35,10 @@ export function seed(svc: RecService) {
   const saved = { fixed: clock.fixed, offsetMs: clock.offsetMs };
   const realNow = clock.now();
   const at = (hoursAgo: number) => realNow - hoursAgo * H;
-  for (const s of STAFF) db.run("INSERT OR IGNORE INTO staff(id, name, role) VALUES(?,?,?)", s.id, s.name, s.role);
+  for (const s of STAFF) db.run("INSERT INTO staff(id, name, role) VALUES(?,?,?) ON CONFLICT DO NOTHING", s.id, s.name, s.role);
   for (const r of RULES) {
-    db.run(`INSERT OR IGNORE INTO matching_rules(rule_id, version, name, source_pair, type, match_keys, amount_tolerance_pct, date_tolerance_days, n1_max_items,
-      status, created_by, updated_by, checker_id, approved_by, approved_at, effective_from, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    db.run(`INSERT INTO matching_rules(rule_id, version, name, source_pair, type, match_keys, amount_tolerance_pct, date_tolerance_days, n1_max_items,
+      status, created_by, updated_by, checker_id, approved_by, approved_at, effective_from, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
       r.rule_id, r.version, r.name, r.source_pair, r.type, JSON.stringify(r.match_keys), r.amount_tolerance_pct ?? null, r.date_tolerance_days ?? null, r.n1_max_items ?? null,
       r.status, r.created_by, r.created_by, r.checker_id ?? r.approved_by ?? null, r.approved_by ?? null, r.approved_by ? at(24 * 30) : null, r.status === "ACTIVE" ? at(24 * 30) : null, at(24 * 40));
   }

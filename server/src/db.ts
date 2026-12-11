@@ -1,10 +1,8 @@
-/* Lưu trữ: SQLite có sẵn trong Node (node:sqlite) để chạy local không cần cài gì.
-   Lược đồ bám theo A01/C10 (Cloud SQL Postgres trên production); kiểu dữ liệu chỉ dùng phần giao nhau của hai bên. */
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+/* Lưu trữ: SQLite (node:sqlite) khi chạy local và test; Postgres khi chạy bằng Docker (DB_PATH=postgres://…).
+   Lược đồ bám theo A01/C10; câu SQL chỉ dùng phần giao nhau của hai bên, chỗ khác nhau do sqldb.ts chuyển đổi. */
+import { openDriver, toPgSchema, type Row, type SqlDriver } from "./sqldb.ts";
 
-export type Row = Record<string, any>;
+export type { Row };
 
 /** Đồng hồ dùng chung – test tua thời gian bằng clock.set() */
 export const clock = {
@@ -275,43 +273,49 @@ const SESSION_COLUMNS_V3: [string, string][] = [
 ];
 
 export class Db {
-  raw: DatabaseSync;
+  readonly driver: SqlDriver;
   constructor(path = ":memory:") {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.raw = new DatabaseSync(path);
-    this.raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-    this.raw.exec(SCHEMA);
+    this.driver = openDriver(path);
+    this.driver.exec(this.driver.kind === "postgres" ? toPgSchema(SCHEMA) : SCHEMA);
     this.migrate();
   }
-  /** Thêm cột mới cho DB tạo từ phiên bản trước (SQLite không có ADD COLUMN IF NOT EXISTS) */
+  get kind() { return this.driver.kind; }
+  /** Thêm cột mới cho DB tạo từ phiên bản trước */
   private migrate() {
-    const cols = new Set(this.all<{ name: string }>("PRAGMA table_info(sessions)").map((c) => c.name));
     const add: [string, string][] = [
       ["doc_type", "TEXT NOT NULL DEFAULT 'CCCD'"], ["nationality", "TEXT"], ["passport_masked", "TEXT"],
       ...SESSION_COLUMNS_V3,
     ];
-    for (const [c, def] of add) if (!cols.has(c)) this.raw.exec(`ALTER TABLE sessions ADD COLUMN ${c} ${def}`);
+    const accAdd: [string, string][] = [["cif_no", "TEXT"], ["status", "TEXT NOT NULL DEFAULT 'ACTIVE'"], ["product", "TEXT NOT NULL DEFAULT 'payment'"], ["business_date", "TEXT"]];
+    if (this.kind === "postgres") {
+      // Postgres có ADD COLUMN IF NOT EXISTS; DB Postgres luôn tạo mới nên không có bảng customers cũ
+      for (const [c, def] of add) this.driver.exec(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ${c} ${toPgSchema(def)}`);
+      for (const [c, def] of accAdd) this.driver.exec(`ALTER TABLE cbs_accounts ADD COLUMN IF NOT EXISTS ${c} ${def}`);
+      return;
+    }
+    const cols = new Set(this.all<{ name: string }>("PRAGMA table_info(sessions)").map((c) => c.name));
+    for (const [c, def] of add) if (!cols.has(c)) this.driver.exec(`ALTER TABLE sessions ADD COLUMN ${c} ${def}`);
     // DB tạo trước C19: cbs_accounts chưa có cột CIF; bảng customers cũ chuyển sang cbs_cif
     const acc = new Set(this.all<{ name: string }>("PRAGMA table_info(cbs_accounts)").map((c) => c.name));
-    for (const [c, def] of [["cif_no", "TEXT"], ["status", "TEXT NOT NULL DEFAULT 'ACTIVE'"], ["product", "TEXT NOT NULL DEFAULT 'payment'"], ["business_date", "TEXT"]] as const)
-      if (!acc.has(c)) this.raw.exec(`ALTER TABLE cbs_accounts ADD COLUMN ${c} ${def}`);
+    for (const [c, def] of accAdd) if (!acc.has(c)) this.driver.exec(`ALTER TABLE cbs_accounts ADD COLUMN ${c} ${def}`);
     if (this.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers'")) {
       for (const c of this.all("SELECT * FROM customers")) {
         const cif = "CIF" + String(c.id_number_hash).slice(0, 9).toUpperCase();
-        this.run("INSERT OR IGNORE INTO cbs_cif (cif_no, id_number_hash, full_name, dob, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)", cif, c.id_number_hash, c.full_name, c.dob, c.opened_at);
-        this.run("INSERT OR IGNORE INTO cbs_accounts (idempotency_key, account_no, cif_no, status, created_at) VALUES (?, ?, ?, ?, ?)", "migrated:" + c.account_no, c.account_no, cif, c.status, c.opened_at);
+        this.run("INSERT INTO cbs_cif (cif_no, id_number_hash, full_name, dob, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?) ON CONFLICT DO NOTHING", cif, c.id_number_hash, c.full_name, c.dob, c.opened_at);
+        this.run("INSERT INTO cbs_accounts (idempotency_key, account_no, cif_no, status, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", "migrated:" + c.account_no, c.account_no, cif, c.status, c.opened_at);
       }
-      this.raw.exec("DROP TABLE customers");
+      this.driver.exec("DROP TABLE customers");
     }
   }
-  all<T = Row>(sql: string, ...p: any[]): T[] { return this.raw.prepare(sql).all(...p) as T[]; }
-  get<T = Row>(sql: string, ...p: any[]): T | undefined { return this.raw.prepare(sql).get(...p) as T | undefined; }
-  run(sql: string, ...p: any[]) { return this.raw.prepare(sql).run(...p); }
+  all<T = Row>(sql: string, ...p: any[]): T[] { return this.driver.all<T>(sql, p); }
+  get<T = Row>(sql: string, ...p: any[]): T | undefined { return this.driver.all<T>(sql, p)[0]; }
+  run(sql: string, ...p: any[]) { return this.driver.run(sql, p); }
   tx<T>(fn: () => T): T {
-    this.raw.exec("BEGIN IMMEDIATE");
-    try { const r = fn(); this.raw.exec("COMMIT"); return r; }
-    catch (e) { this.raw.exec("ROLLBACK"); throw e; }
+    this.driver.begin();
+    try { const r = fn(); this.driver.exec("COMMIT"); return r; }
+    catch (e) { this.driver.exec("ROLLBACK"); throw e; }
   }
+  close() { this.driver.close(); }
   /** UPDATE sessions theo danh sách cột */
   patchSession(id: string, patch: Row) {
     const keys = Object.keys(patch);

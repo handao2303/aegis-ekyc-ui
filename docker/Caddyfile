@@ -1,0 +1,41 @@
+# Caddy là cổng duy nhất của hệ thống: phát giao diện tĩnh và làm API Gateway cho hai service.
+# - Gắn X-Gateway-Auth (bí mật dùng chung) vào mọi yêu cầu API; service ở chế độ production chỉ tin
+#   danh tính nhân viên khi có header này (G-SE-01). Header do người dùng tự gửi lên bị ghi đè.
+# - Mật khẩu demo (basic auth) chặn người lạ có link tunnel; file auth.caddy do web-entrypoint.sh tạo.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+	import /etc/caddy/auth.caddy
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle_path /ekyc-api/* {
+		reverse_proxy ekyc:8787 {
+			header_up X-Gateway-Auth {$GATEWAY_SHARED_SECRET}
+		}
+	}
+
+	handle_path /rec-api/* {
+		reverse_proxy rec:8788 {
+			header_up X-Gateway-Auth {$GATEWAY_SHARED_SECRET}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} {path}/index.html
+		file_server
+		handle_errors 404 {
+			rewrite * /404.html
+			file_server
+		}
+	}
+}

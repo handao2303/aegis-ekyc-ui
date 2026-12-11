@@ -15,9 +15,9 @@ type Handler = (c: Ctx) => unknown | Promise<unknown>;
     Dev: tin x-staff-id để chạy thử nhanh. */
 export type Security = { gatewaySecret?: string; allowedOrigins?: string[] };
 
-export function createApp(svc: EkycService, opts: { dev?: boolean; resetDb?: () => Db; security?: Security } = {}) {
-  // OTP chỉ trả kèm trong phản hồi ở môi trường dev/sandbox
-  svc.sandbox = !!opts.dev;
+export function createApp(svc: EkycService, opts: { dev?: boolean; sandbox?: boolean; resetDb?: () => Db; security?: Security } = {}) {
+  // OTP chỉ trả kèm trong phản hồi ở môi trường dev hoặc sandbox (bản demo chưa nối SMS Gateway thật)
+  svc.sandbox = !!opts.dev || !!opts.sandbox;
   if (!opts.dev && !opts.security?.gatewaySecret) throw new Error("Production cần GATEWAY_SHARED_SECRET – không chạy với danh tính nhân viên từ header tự khai");
   const routes: { method: string; re: RegExp; keys: string[]; h: Handler }[] = [];
   const route = (method: string, path: string, h: Handler) => {

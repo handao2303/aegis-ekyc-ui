@@ -108,8 +108,8 @@ export class RecService {
       let loaded = 0, duplicates = 0;
       for (const r of records) {
         const txnId = this.db.nextId("txn", "T-", 1, 6);
-        const res = this.db.run(`INSERT OR IGNORE INTO source_transactions(txn_id, file_id, source, side, reference_no, amount_minor, currency, direction, txn_at, value_date,
-          account_no, counterparty_account, batch_id, channel, dq_status, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'VALID', ?)`,
+        const res = this.db.run(`INSERT INTO source_transactions(txn_id, file_id, source, side, reference_no, amount_minor, currency, direction, txn_at, value_date,
+          account_no, counterparty_account, batch_id, channel, dq_status, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'VALID', ?) ON CONFLICT DO NOTHING`,
           txnId, fileId, input.source, r.side, r.reference_no, r.amount_minor, r.currency, r.direction, r.txn_at, r.value_date,
           r.account_no, r.counterparty_account, r.batch_id, r.channel, now);
         if (Number(res.changes)) loaded++; else duplicates++; // trùng khoá nghiệp vụ (source, ref, amount, ccy, txn_at)
@@ -124,7 +124,7 @@ export class RecService {
     return (["CBS", "NAPAS", "VISA", "MASTERCARD", "WALLET"] as const).map((src) => {
       const last = this.db.get("SELECT * FROM source_files WHERE source = ? ORDER BY received_at DESC, file_id DESC LIMIT 1", src);
       const cnt = this.db.get<{ n: number; m: number }>(
-        "SELECT count(*) n, sum(match_status = 'MATCHED') m FROM source_transactions WHERE source = ? AND dq_status = 'VALID'", src) ?? { n: 0, m: 0 };
+        "SELECT count(*) n, sum(CASE WHEN match_status = 'MATCHED' THEN 1 ELSE 0 END) m FROM source_transactions WHERE source = ? AND dq_status = 'VALID'", src) ?? { n: 0, m: 0 };
       const delayed = last && last.expected_at && last.received_at - last.expected_at > 30 * 60_000;
       const status = !last ? "NO_DATA" : last.status === "QUARANTINED" ? "QUARANTINED" : delayed ? "DELAYED" : "ON_SCHEDULE";
       return {
@@ -846,7 +846,7 @@ export class RecService {
 
   /** Ảnh chụp Ledger của Hạn mức cho ngày nghiệp vụ (production đọc từ limit-service; bản dev nạp qua API dev) */
   loadLimitLedger(rows: { auth_id: string; business_date: string; amount: string; currency?: string; result: string }[]) {
-    this.db.tx(() => rows.forEach((r) => this.db.run("INSERT OR REPLACE INTO limit_ledger(auth_id, business_date, amount_minor, currency, result) VALUES(?,?,?,?,?)",
+    this.db.tx(() => rows.forEach((r) => this.db.run("INSERT INTO limit_ledger(auth_id, business_date, amount_minor, currency, result) VALUES(?,?,?,?,?) ON CONFLICT(auth_id) DO UPDATE SET business_date = excluded.business_date, amount_minor = excluded.amount_minor, currency = excluded.currency, result = excluded.result",
       r.auth_id, r.business_date, toMinor(r.amount), ccy(r.currency ?? "VND"), r.result)));
     return { loaded: rows.length };
   }
@@ -928,10 +928,10 @@ export class RecService {
     if (typeof def === "string" && !ACCOUNT_CODE.test(value as string)) throw validation(`${key} phải là mã tài khoản GL`);
     const why = this.note(b.reason, "Lý do thay đổi");
     if (this.db.get("SELECT 1 FROM config_changes WHERE key = ? AND status = 'PENDING'", key)) throw invalidState(`${key} đã có đề xuất chờ duyệt`);
-    const r = this.db.run("INSERT INTO config_changes(key, old_value, new_value, reason, requested_by, status, created_at) VALUES(?,?,?,?,?, 'PENDING', ?)",
+    const r = this.db.get<{ id: number }>("INSERT INTO config_changes(key, old_value, new_value, reason, requested_by, status, created_at) VALUES(?,?,?,?,?, 'PENDING', ?) RETURNING id",
       key, JSON.stringify(this.cfg()[key]), JSON.stringify(value), why, actor.id, clock.now());
     this.audit(actor, "CONFIG_CHANGE_REQUESTED", key, { from: this.cfg()[key], to: value }, why);
-    return this.db.get("SELECT * FROM config_changes WHERE id = ?", Number(r.lastInsertRowid));
+    return this.db.get("SELECT * FROM config_changes WHERE id = ?", Number(r!.id));
   }
   decideConfigChange(actor: Staff, id: number, approve: boolean) {
     this.require(actor, ["REC_LEAD", "FIN_VIEWER"], "duyệt đổi cấu hình");

@@ -1,7 +1,8 @@
-/* Khởi chạy ekyc-service: npm start (cổng 8787, dữ liệu ở server/data/aegis.db) */
+/* Khởi chạy ekyc-service: npm start (cổng 8787). Dữ liệu: server/data/aegis.db, hoặc Postgres khi DB_PATH=postgres://… (Docker) */
 import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Db } from "./db.ts";
+import { isPostgresUrl } from "./sqldb.ts";
 import { EkycService } from "./service.ts";
 import { createApp } from "./http.ts";
 import { seedIfEmpty } from "./seed.ts";
@@ -16,13 +17,19 @@ const svc = new EkycService(new Db(DB_PATH), process.env.ID_HASH_SALT ?? "aegis-
 if (seedIfEmpty(svc)) console.log("Đã tạo dữ liệu mẫu");
 
 const resetDb = () => {
-  svc.db.raw.close();
+  if (isPostgresUrl(DB_PATH)) {
+    // Postgres: xoá toàn bộ bảng của database này rồi tạo lại lược đồ
+    svc.db.run("DROP SCHEMA IF EXISTS public CASCADE");
+    svc.db.run("CREATE SCHEMA public");
+    return new Db(DB_PATH);
+  }
+  svc.db.close();
   for (const f of [DB_PATH, DB_PATH + "-wal", DB_PATH + "-shm"]) rmSync(f, { force: true });
   return new Db(DB_PATH);
 };
 
 const security = { gatewaySecret: process.env.GATEWAY_SHARED_SECRET, allowedOrigins: (process.env.ALLOWED_ORIGINS ?? "").split(",").filter(Boolean) };
-const app = createApp(svc, { dev: DEV, resetDb, security });
+const app = createApp(svc, { dev: DEV, sandbox: process.env.AEGIS_SANDBOX === "1", resetDb, security });
 app.server().listen(PORT, HOST, () => console.log(`ekyc-service chạy tại http://localhost:${PORT} (${DEV ? "dev" : "production"})`));
 
 // Job nền mỗi 10 giây để lần thử lại mở tài khoản đầu tiên (10s) chạy đúng hẹn.

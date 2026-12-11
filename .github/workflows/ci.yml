@@ -1,0 +1,55 @@
+# Mỗi PR và mỗi lần merge vào main: chạy test hai service trên SQLite và Postgres, kiểm tra kiểu giao diện, build thử 3 ảnh Docker
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aegis_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Cài thư viện
+        run: |
+          npm ci
+          npm ci --prefix server
+          npm ci --prefix services/reconciliation
+      - name: Kiểm tra kiểu giao diện
+        run: npm run lint
+      - name: Test trên SQLite
+        run: |
+          npm test --prefix server
+          npm test --prefix services/reconciliation
+      - name: Test trên Postgres
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aegis_test
+        run: |
+          npm test --prefix server
+          npm test --prefix services/reconciliation
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo .env tạm
+        run: node scripts/stack.mjs init
+      - name: Build 3 ảnh Docker
+        run: docker compose build

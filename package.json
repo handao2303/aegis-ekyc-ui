@@ -14,7 +14,12 @@
     "test:server": "npm --prefix server test",
     "dev:all": "npm run server & npm run rec & npm run dev",
     "rec": "npm --prefix services/reconciliation start",
-    "test:rec": "npm --prefix services/reconciliation test"
+    "test:rec": "npm --prefix services/reconciliation test",
+    "stack:init": "node scripts/stack.mjs init",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:url": "node scripts/stack.mjs url",
+    "stack:down": "node scripts/stack.mjs down",
+    "stack:logs": "node scripts/stack.mjs logs"
   },
   "dependencies": {
     "lucide-react": "0.460.0",

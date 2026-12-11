@@ -3,7 +3,7 @@
 Bộ tài liệu cho 4 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8), [Open API & Payment Hub (SCRUM-88)](https://baohandao2303.atlassian.net/browse/SCRUM-88) (bản nháp đề xuất).
 Tổng quan và kế hoạch: [Gap Analysis & Delivery Plan (Confluence)](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/15106049).
 
-Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 69 diagram, tất cả đã được kiểm tra cú pháp.
+Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 70 diagram, tất cả đã được kiểm tra cú pháp.
 
 **Bắt đầu từ đây:** [A01 Tổng quan giải pháp](00-overview/A01-solution-overview.md) – bối cảnh hệ thống, thành phần, luồng end-to-end, cây quyết định, bản đồ màn hình và cách triển khai UI.
 
@@ -96,6 +96,7 @@ flowchart LR
 | Tài liệu | Jira | Diagram | Trạng thái |
 |---|---|---|---|
 | [A01 Tổng quan giải pháp](00-overview/A01-solution-overview.md) | SCRUM-69 | Context, Container, Sequence, Flowchart ×4 | ✅ v1.3 · mở rộng cho cả 3 module · dự án bắt đầu 15/11/2026 |
+| [A04 Triển khai bằng Docker, Postgres, Cloudflare Tunnel](00-overview/A04-deployment-docker-cloudflare.md) | SCRUM-111 | Deployment | 🔧 v0.1 · chạy được trên Mac, mở link https cho điện thoại · chờ Kiến trúc sư, Bảo mật |
 | [C01 Nhật ký đồng bộ Jira](00-overview/C01-jira-hygiene-log.md) | SCRUM-70 | — | ✅ v1.2 · thêm quy ước cho Module 2, 3 (X01 F-14) |
 | [C03 Requirements Addendum v1.3-draft4 & RTM](00-overview/C03-requirements-addendum-v1.3.md) | SCRUM-72 | State | 📝 draft3 · chờ PO & Compliance duyệt |
 | [Q01 Đối chiếu chuẩn quốc tế](00-overview/Q01-standards-conformance.md) | SCRUM-69 | — | ✅ v1.3 · M1: 4 đạt · 9 một phần · M2, M3: 5 đạt · 4 một phần · 0 thiếu |

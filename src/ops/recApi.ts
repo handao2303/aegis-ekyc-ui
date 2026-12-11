@@ -1,7 +1,8 @@
 /* Kết nối reconciliation-service (services/reconciliation, R05).
    - Chạy local (localhost, IP nội bộ): tự dùng http://<cùng máy>:8788/api/v1/rec
    - ?rec-api=<url> chỉ định riêng; ?api=off tắt mọi backend, ?api=on bật lại (dùng chung lựa chọn với eKYC)
-   - Không có backend (GitHub Pages) → UI giữ chế độ demo với dữ liệu mẫu */
+   - Không có backend (GitHub Pages) → UI giữ chế độ demo với dữ liệu mẫu
+   - Bản build cho Docker (NEXT_PUBLIC_API_MODE=same-origin): gọi /rec-api trên cùng địa chỉ, Caddy chuyển vào service */
 import { useCallback, useEffect, useState } from "react";
 
 const PRIVATE = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[\w-]+\.local)$/;
@@ -17,7 +18,8 @@ export function recBase(): string | null {
     off ||= localStorage.getItem("aegis.api") === "off";
   } catch { /* storage bị chặn */ }
   if (off) return null;
-  const { hostname, protocol } = window.location;
+  const { hostname, protocol, origin } = window.location;
+  if (process.env.NEXT_PUBLIC_API_MODE === "same-origin") return `${origin}/rec-api/api/v1/rec`;
   return PRIVATE.test(hostname) && protocol === "http:" ? `http://${hostname}:8788/api/v1/rec` : null;
 }
 
