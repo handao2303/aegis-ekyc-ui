@@ -3,7 +3,7 @@
 Bộ tài liệu cho 4 module: **eKYC** (18 hạng mục của Epic [SCRUM-69 – eKYC Completion & Production Readiness](https://baohandao2303.atlassian.net/browse/SCRUM-69), kèm giao diện, kiểm thử và pháp lý), [Đối soát (SCRUM-7)](https://baohandao2303.atlassian.net/browse/SCRUM-7), [Hạn mức (SCRUM-8)](https://baohandao2303.atlassian.net/browse/SCRUM-8), [Open API & Payment Hub (SCRUM-88)](https://baohandao2303.atlassian.net/browse/SCRUM-88) (bản nháp đề xuất).
 Tổng quan và kế hoạch: [Gap Analysis & Delivery Plan (Confluence)](https://baohandao2303.atlassian.net/wiki/spaces/SCRUM/pages/15106049).
 
-Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 64 diagram, tất cả đã được kiểm tra cú pháp.
+Các diagram viết bằng Mermaid, GitHub tự hiển thị. Tổng cộng 69 diagram, tất cả đã được kiểm tra cú pháp.
 
 **Bắt đầu từ đây:** [A01 Tổng quan giải pháp](00-overview/A01-solution-overview.md) – bối cảnh hệ thống, thành phần, luồng end-to-end, cây quyết định, bản đồ màn hình và cách triển khai UI.
 
@@ -111,13 +111,13 @@ flowchart LR
 | | [C06 Vòng đời phiên](01-ekyc/1.1-business/C06-session-lifecycle.md) | SCRUM-75 | State, Sequence | ✅ Đặc tả + UI + backend, có test UAT |
 | | [C07–C09 Xử lý hồ sơ REFER](01-ekyc/1.1-business/C07-C09-refer-handling.md) | SCRUM-76, 77, 78 | Swimlane, Sequence, State | ✅ Đặc tả + UI + backend, có test UAT |
 | | [C10 Maker-Checker & Audit](01-ekyc/1.1-business/C10-maker-checker-audit.md) | SCRUM-79 | Flowchart, ERD | ✅ Đặc tả + UI + backend, có test UAT |
-| | [C19 Tích hợp Core Banking](01-ekyc/1.1-business/C19-core-banking-integration.md) | Chưa tạo | State, Flowchart, Sequence | 🔧 v0.1 · backend + UI + module vận hành, có test · chờ PO/Vận hành |
-| | [C21 Thiết lập ngân hàng số & ngoại lệ hiếm](01-ekyc/1.1-business/C21-digital-banking-setup.md) | Chưa tạo | Flowchart | 🔧 v0.1 · backend + UI, có test · chờ Bảo mật |
+| | [C19 Tích hợp Core Banking](01-ekyc/1.1-business/C19-core-banking-integration.md) | SCRUM-101 → 105 | State, Flowchart, Sequence | 🔧 v0.2 · backend + UI + module vận hành, có test · chờ PO/Vận hành |
+| | [C21 Thiết lập ngân hàng số & ngoại lệ hiếm](01-ekyc/1.1-business/C21-digital-banking-setup.md) | SCRUM-108, 109, 110 | Flowchart | 🔧 v0.2 · backend + UI, có test · chờ Bảo mật |
 | 1.2 Tuân thủ & pháp lý | [C02 Compliance Mapping](01-ekyc/1.2-compliance-legal/C02-compliance-mapping.md) | SCRUM-71 | Flowchart (truy vết) | 📝 Chờ Compliance xác nhận |
 | | [C11 Nguồn ảnh sinh trắc học](01-ekyc/1.2-compliance-legal/C11-biometric-source.md) | SCRUM-80 | Flowchart | 🔧 Đặc tả xong, chờ C02 |
 | | [C12 Rút lại đồng ý & lưu trữ](01-ekyc/1.2-compliance-legal/C12-consent-retention.md) | SCRUM-81 | Flowchart, Sequence | ✅ Đặc tả + màn Quyền riêng tư + backend |
 | | [C13–C14 Chống gian lận](01-ekyc/1.2-compliance-legal/C13-C14-fraud-controls.md) | SCRUM-82, 83 | Flowchart, Sequence | 🔧 Velocity có backend; spike C14 chưa chạy |
-| | [C20 OTP số điện thoại & KYC bổ sung](01-ekyc/1.2-compliance-legal/C20-phone-otp-kyc-profile.md) | Chưa tạo | Flowchart | 🔧 v0.1 · backend + UI, có test · chờ Compliance/Pháp chế |
+| | [C20 OTP số điện thoại & KYC bổ sung](01-ekyc/1.2-compliance-legal/C20-phone-otp-kyc-profile.md) | SCRUM-106, 107 | Flowchart | 🔧 v0.2 · backend + UI, có test · chờ Compliance/Pháp chế |
 | | [P01 Điều khoản, quyền riêng tư & cơ sở pháp lý](01-ekyc/1.2-compliance-legal/P01-terms-privacy.md) | SCRUM-17, 71, 81 | Flowchart | 📝 v0.4 · rà soát theo Luật 91/2025, 13 phát hiện (2 nghiêm trọng), chờ Pháp chế duyệt |
 | 1.3 Giao diện | [U01 Đặc tả giao diện app khách (20 màn)](01-ekyc/1.3-ui/U01-customer-app-ui-spec.md) | SCRUM-47 | Flowchart | ✅ v1.1, có ảnh từng màn |
 | | [U02 Đặc tả giao diện Aegis Compliance](01-ekyc/1.3-ui/U02-compliance-ui-spec.md) | SCRUM-48 | — | ✅ v1.1, có ảnh từng màn |

@@ -37,7 +37,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.once("listening", r));
 const port = server.address().port;
 
-const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
 const page = await browser.newPage();
 await page.setViewport({ width: 3200, height: 1200, deviceScaleFactor: 2 });
 await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "networkidle0" });

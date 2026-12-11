@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Mã tài liệu | AEG-EKYC-C19 |
-| Phiên bản | 0.1 |
+| Phiên bản | 0.2 |
 | Ngày phát hành | 11/12/2026 |
 | Trạng thái | 🔧 Có backend + UI + test tự động · chờ PO, Vận hành, Pháp chế duyệt |
 | Phân loại | Nội bộ |
@@ -12,7 +12,7 @@
 | Mục đích và phạm vi | Đặc tả phần eKYC giao tiếp với Core Banking (CBS): tra CIF, mở CIF + tài khoản, xử lý lỗi, đối soát, chuẩn hoá dữ liệu và số tài khoản theo yêu cầu |
 | Chuẩn tham chiếu | ISO/IEC/IEEE 29148 · IIBA BABOK v3 · UML 2.5 (state machine) · BPMN 2.0 · ISO/IEC 25010 (độ tin cậy) |
 | Thuật ngữ | [G02 Thuật ngữ và chữ viết tắt](../../00-overview/G02-glossary.md) |
-| Jira | Chưa tạo – đề xuất 1 Story/mục §3, §5, §6, §7 dưới Epic SCRUM-69 |
+| Jira | [SCRUM-101](https://baohandao2303.atlassian.net/browse/SCRUM-101) (§2, §6 mở tài khoản bất đồng bộ) · [SCRUM-102](https://baohandao2303.atlassian.net/browse/SCRUM-102) (§3 CIF) · [SCRUM-103](https://baohandao2303.atlassian.net/browse/SCRUM-103) (§4–§5 chuẩn hoá dữ liệu) · [SCRUM-104](https://baohandao2303.atlassian.net/browse/SCRUM-104) (§7 số tài khoản) · [SCRUM-105](https://baohandao2303.atlassian.net/browse/SCRUM-105) (§6.1 module vận hành) · Epic [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
 | BR / FR / RULE | BR-CBS-01 → 08 · RULE-CBS-01 → 06 (mục §9) |
 | Mã nguồn | [`server/src/cbs.ts`](../../../server/src/cbs.ts) · [`service.ts`](../../../server/src/service.ts) (`openAccount`, `submitDocument`, `submitChip`) · [`jobs.ts`](../../../server/src/jobs.ts) · test [`cbs.test.ts`](../../../server/test/cbs.test.ts) |
 | UI | App khách: eKYC-07a Đang mở tài khoản · eKYC-07b Đã duyệt, đang hoàn tất · eKYC-12b Khách hàng hiện hữu · eKYC-12c Tài khoản ngủ đông · eKYC-12d Nối hồ sơ CMND cũ · eKYC-05c Chọn số tài khoản. Vận hành: module **Aegis Mở tài khoản** (`/account-opening/`) – Chờ Core Banking · Địa chỉ sau sáp nhập |
@@ -227,7 +227,8 @@ Văn bản pháp lý: Nghị quyết 202/2025/QH15 về sắp xếp đơn vị h
 
 | Phiên bản | Ngày | Người sửa | Commit | Thay đổi |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | Han Dao | — | Bản đầu: CIF, mở tài khoản bất đồng bộ, dead-letter, đối soát, chuẩn hoá địa chỉ 2025, business date, số theo yêu cầu |
+| 0.1 | 11/12/2026 | Han Dao | `0179b21` | Bản đầu: CIF, mở tài khoản bất đồng bộ, dead-letter, đối soát, chuẩn hoá địa chỉ 2025, business date, số theo yêu cầu |
+| 0.2 | 11/12/2026 | Han Dao | — | Gắn Jira SCRUM-101 → 105; module vận hành `/account-opening/`; đăng Confluence |
 
 ### Phê duyệt
 

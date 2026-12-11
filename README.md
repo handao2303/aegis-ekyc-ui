@@ -187,7 +187,9 @@ The customer app uses its own "Aurora" skin (scoped by the `skin-aurora` class):
 | Area | Tickets |
 |---|---|
 | Main mobile flow | SCRUM-17, 18, 19, 39, 46, 47 |
-| Core Banking, OTP, KYC profile, digital banking (C19–C21) | Not yet in Jira – see [C19](docs/01-ekyc/1.1-business/C19-core-banking-integration.md) |
+| Core Banking (C19) | SCRUM-101 → 105 |
+| Phone OTP, KYC profile (C20) | SCRUM-106, 107 |
+| Digital banking setup, rare edge cases (C21) | SCRUM-108, 109 · bug SCRUM-110 |
 | Compliance queue and case detail | SCRUM-21, 48 |
 | Existing customer, expired ID | SCRUM-73, 74 |
 | Resume application | SCRUM-75 |

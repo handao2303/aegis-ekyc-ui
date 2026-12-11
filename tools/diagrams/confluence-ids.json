@@ -31,5 +31,8 @@
  "H03-api-data-dictionary": "18612225",
  "H04-nfr-kpi": "18612247",
  "H05-test-plan-cases": "18644993",
- "H06-compliance-mapping": "18677761"
+ "H06-compliance-mapping": "18677761",
+ "C19-core-banking-integration": "19660801",
+ "C21-digital-banking-setup": "19562498",
+ "C20-phone-otp-kyc-profile": "19628034"
 }
