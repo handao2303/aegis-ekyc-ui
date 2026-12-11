@@ -161,7 +161,7 @@
   --bg-inverse: #1a1a1a;
   --text-primary: #1a1a1a;
   --text-secondary: #575c6b;
-  --text-tertiary: #6b7080;
+  --text-tertiary: #646979; /* ≥ 4.5:1 trên cả nền #ebedf2 (ô tìm kiếm) */
   --text-inverse: #ffffff;
   --border-subtle: #e9eaee;
   --border-strong: #cfd2da;

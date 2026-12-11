@@ -288,7 +288,7 @@ function Dashboard({ period, exs, gls, sources, kpi, causes, onOpenEx, go }: { p
             <LineChart labels={c.labels} format={(n) => `${n.toFixed(0)}%`} min={70} max={100} series={[
               { name: tr("Khớp tự động", "Auto-match"), color: "#b46cf6", values: c.auto },
               { name: "Zero-touch", color: "#f7b31b", values: c.zero },
-              { name: tr("Mục tiêu 95%", "Target 95%"), color: "#cfd2da", values: c.labels.map(() => 95), dashed: true },
+              { name: tr("Mục tiêu 95%", "Target 95%"), color: "#8a909e", values: c.labels.map(() => 95), dashed: true },
             ]} />
           ) : (
             <LineChart labels={c.labels} format={(n) => n.toFixed(0)} min={0} series={[

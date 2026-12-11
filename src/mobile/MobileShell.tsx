@@ -112,7 +112,7 @@ export function Screen({
       {step !== undefined && <Progress step={step} onDark={dark} />}
 
       {/* Nội dung */}
-      <div className={cx("min-h-0 flex-1 overflow-y-auto px-6 pt-4", dark ? "pb-4" : "pb-6")} style={footer ? undefined : SAFE_BOTTOM}>{children}</div>
+      <div tabIndex={0} role="region" aria-label={title || tr("Nội dung", "Content")} className={cx("min-h-0 flex-1 overflow-y-auto px-6 pt-4 focus-visible:outline-offset-[-2px]", dark ? "pb-4" : "pb-6")} style={footer ? undefined : SAFE_BOTTOM}>{children}</div>
       {footer && (
         <div className="shrink-0 px-6 pt-3" style={SAFE_BOTTOM}>
           <div className="flex flex-col gap-2">{footer}</div>

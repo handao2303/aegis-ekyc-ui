@@ -155,7 +155,7 @@ function Monitor({ period }: { period: string }) {
           <LineChart labels={c.labels} format={(v) => `${v.toFixed(1)}s`} min={0} max={2.2} series={[
             { name: "p99", color: "#b46cf6", values: c.p99 },
             { name: "p95", color: "#f7b31b", values: c.p95 },
-            { name: "SLA 2s", color: "#e3a39a", values: c.labels.map(() => 2), dashed: true },
+            { name: "SLA 2s", color: "#d1705f", values: c.labels.map(() => 2), dashed: true },
           ]} />
         </Panel>
         <Panel title={tr("Kết quả quyết định", "Decision mix")}>
