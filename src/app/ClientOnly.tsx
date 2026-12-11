@@ -9,4 +9,5 @@ export const UiKit = dynamic(() => import("../views/UiKit"), { ssr: false, loadi
 export const CustomerApp = dynamic(() => import("../views/CustomerApp"), { ssr: false, loading: Loading });
 export const ComplianceApp = dynamic(() => import("../views/ComplianceApp"), { ssr: false, loading: Loading });
 export const ReconciliationApp = dynamic(() => import("../ops/Reconciliation"), { ssr: false, loading: Loading });
+export const AccountOpeningApp = dynamic(() => import("../ops/AccountOpening"), { ssr: false, loading: Loading });
 export const CreditLimitApp = dynamic(() => import("../ops/CreditLimit"), { ssr: false, loading: Loading });

@@ -23,9 +23,14 @@ test("HTTP · TD-01 đi hết luồng tới STP_APPROVED", async () => {
   assert.equal(s.status, 200);
   const h = { "x-session-token": s.body.token };
   const id = s.body.session_id;
-  assert.equal((await call("POST", `/api/sessions/${id}/consent`, { scopes: ["identity", "screening"], terms_version: s.body.terms_version }, h)).body.next, "DOC");
+  assert.equal((await call("POST", `/api/sessions/${id}/consent`, { scopes: ["identity", "screening"], terms_version: s.body.terms_version }, h)).body.next, "PHONE_OTP");
+  const otp = await call("POST", `/api/sessions/${id}/otp/send`, {}, h);
+  assert.match(otp.body.dev_code, /^\d{6}$/, "dev trả mã để test");
+  assert.equal((await call("POST", `/api/sessions/${id}/otp/verify`, { code: otp.body.dev_code }, h)).body.verified, true);
   assert.equal((await call("POST", `/api/sessions/${id}/document`, p.ocr, h)).body.next, "NFC");
-  assert.equal((await call("POST", `/api/sessions/${id}/chip`, p.chip, h)).body.next, "LIVENESS");
+  assert.equal((await call("POST", `/api/sessions/${id}/chip`, p.chip, h)).body.next, "PROFILE");
+  assert.equal((await call("POST", `/api/sessions/${id}/profile`, { occupation: "EMPLOYEE", purpose: "SPENDING", income_band: "10_30M", fatca_us_person: false, acting_for_self: true }, h)).body.next, "ACCOUNT_NUMBER");
+  assert.equal((await call("POST", `/api/sessions/${id}/account-number`, { account_no: null }, h)).body.next, "LIVENESS");
   const res = await call("POST", `/api/sessions/${id}/liveness`, { liveness: p.liveness, face_match: p.face_match }, h);
   assert.equal(res.body.status, "STP_APPROVED");
   assert.equal((await call("GET", `/api/sessions/${id}`, undefined, h)).body.outcome, "approved");

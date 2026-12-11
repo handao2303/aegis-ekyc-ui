@@ -1,7 +1,7 @@
 /* Adapter tới hệ thống ngoài (A01 §2). Bản này là mock theo fixture sandbox;
    thay phần thân hàm bằng HTTP client thật khi có DEP-01→04, giữ nguyên chữ ký. */
 import { SANDBOX } from "./personas.ts";
-import { clock, type Db } from "./db.ts";
+import { clock } from "./db.ts";
 
 /** Ngắt mạch đơn giản (SCRUM-42): lỗi liên tiếp ≥ threshold → OPEN trong cooldownMs */
 export class CircuitBreaker {
@@ -10,6 +10,22 @@ export class CircuitBreaker {
   openedAt = 0;
   name: string; threshold: number; cooldownMs: number;
   constructor(name: string, threshold = 3, cooldownMs = 30_000) { this.name = name; this.threshold = threshold; this.cooldownMs = cooldownMs; }
+  /** Bản đồng bộ cho adapter mock ghi DB tại chỗ (CBS) – cùng logic ngắt mạch */
+  callSync<T>(fn: () => T): T {
+    if (this.state === "OPEN") {
+      if (clock.now() - this.openedAt < this.cooldownMs) throw new AdapterError(this.name, "CIRCUIT_OPEN");
+      this.state = "HALF_OPEN";
+    }
+    try {
+      const r = fn();
+      this.state = "CLOSED"; this.failures = 0;
+      return r;
+    } catch (e) {
+      this.failures++;
+      if (this.state === "HALF_OPEN" || this.failures >= this.threshold) { this.state = "OPEN"; this.openedAt = clock.now(); }
+      throw e;
+    }
+  }
   async call<T>(fn: () => Promise<T>): Promise<T> {
     if (this.state === "OPEN") {
       if (clock.now() - this.openedAt < this.cooldownMs) throw new AdapterError(this.name, "CIRCUIT_OPEN");
@@ -32,7 +48,7 @@ export class AdapterError extends Error {
   constructor(system: string, code: "TIMEOUT" | "CIRCUIT_OPEN" | "UNAVAILABLE") { super(`${system}: ${code}`); this.system = system; this.code = code; }
 }
 
-export const breakers = { cic: new CircuitBreaker("CIC"), aml: new CircuitBreaker("AML"), cbs: new CircuitBreaker("CBS") };
+export const breakers = { cic: new CircuitBreaker("CIC"), aml: new CircuitBreaker("AML"), cbs: new CircuitBreaker("CBS"), national: new CircuitBreaker("NATIONAL_DB") };
 
 export type CicResult = { group: number; score: number };
 export async function cicLookup(idNumber: string): Promise<CicResult> {
@@ -62,21 +78,14 @@ export function riskScore(idNumber: string, cic: CicResult | null, aml: AmlResul
   return Math.min(100, Math.round(r * 10) / 10);
 }
 
-/** Tra khách hàng hiện hữu ở Core Banking (C04). Số CCCD kết thúc 0000 mô phỏng CBS lỗi. */
-export async function cbsLookup(db: Db, idHash: string, idNumber: string) {
-  if (idNumber.endsWith("0000")) throw new AdapterError("CBS", "UNAVAILABLE");
-  return db.get<{ full_name: string; dob: string; account_no: string; status: string }>(
-    "SELECT full_name, dob, account_no, status FROM customers WHERE id_number_hash = ?", idHash);
-}
-
-/** Tạo tài khoản – idempotent theo idempotency_key (TC2-1, SIT-09) */
-export function cbsCreateAccount(db: Db, idempotencyKey: string): string {
-  const existing = db.get<{ account_no: string }>("SELECT account_no FROM cbs_accounts WHERE idempotency_key = ?", idempotencyKey);
-  if (existing) return existing.account_no;
-  const n = (db.get<{ n: number }>("SELECT COUNT(*) AS n FROM cbs_accounts")?.n ?? 0) + 1;
-  const accountNo = "1903" + String(66880000 + n).padStart(8, "0");
-  db.run("INSERT INTO cbs_accounts (idempotency_key, account_no, created_at) VALUES (?, ?, ?)", idempotencyKey, accountNo, clock.now());
-  return accountNo;
+/** Tra trạng thái giấy tờ trong CSDL quốc gia về dân cư (C05, qua C06/VNeID khi có DEP-06).
+ *  LOST / REVOKED: giấy tờ đã khai báo mất hoặc bị thu hồi – dấu hiệu mạo danh mạnh. */
+export async function nationalIdCheck(idNumber: string): Promise<"VALID" | "LOST" | "REVOKED"> {
+  return breakers.national.call(async () => {
+    const f = SANDBOX[idNumber]?.id_status;
+    if (f === "UNAVAILABLE") throw new AdapterError("NATIONAL_DB", "UNAVAILABLE");
+    return f ?? "VALID";
+  });
 }
 
 /** Notification Service mock: số 0900000000 luôn gửi lỗi để test retry / dead-letter (C08) */

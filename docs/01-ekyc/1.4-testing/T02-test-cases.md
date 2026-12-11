@@ -197,7 +197,38 @@
 | TC-NFR-15 | Thời gian quyết định | Đo `POST …/liveness` | Local < 100 ms; production P95 < 3s theo C15 | TB | E2E (đo) |
 | TC-NFR-16 | Chế độ demo | Mở bản GitHub Pages | Chạy không cần backend, không lỗi console | T | E2E |
 
-## 6. Kiểm soát tài liệu
+## 6. Core Banking, OTP, KYC bổ sung, ngân hàng số (TC-CBS) – bổ sung 11/12/2026
+
+Nguồn: [C19](../1.1-business/C19-core-banking-integration.md), [C20](../1.2-compliance-legal/C20-phone-otp-kyc-profile.md), [C21](../1.1-business/C21-digital-banking-setup.md). Tự động: `server/test/cbs.test.ts` (27 ca) và kịch bản trình duyệt chạy trọn luồng app với cả bản demo lẫn backend (15 hồ sơ mẫu).
+
+| Mã | Hồ sơ / điều kiện | Bước | Kết quả mong đợi | ƯT | Cách chạy |
+|---|---|---|---|---|---|
+| TC-CBS-01 | TD-17 · CBS lỗi lần đầu | Đi hết luồng | `STP_APPROVED` + màn Đang mở tài khoản; sau 10 giây → ACTIVE, 1 SMS số tài khoản | C | Tự động (*UAT-CBS-01*) + trình duyệt |
+| TC-CBS-02 | TD-18 · CBS lỗi kéo dài | Tua 5 lần thử | `FAILED`, dead-letter, SMS "đang hoàn tất", cảnh báo vận hành 1 lần, hiện ở module Mở tài khoản | C | Tự động (*UAT-CBS-02*) |
+| TC-CBS-03 | TD-19 · CBS timeout sau khi đã ghi | Thử lại | Đúng 1 tài khoản, số không đổi | C | Tự động (*UAT-CBS-03*) |
+| TC-CBS-04 | TD-20 · có CIF khoản vay | Đi hết luồng | Màn Khách hàng hiện hữu; tài khoản trên CIF cũ, không tạo CIF mới | C | Tự động (*UAT-CBS-04*) + trình duyệt |
+| TC-CBS-05 | TD-21 · CIF theo CMND cũ | Quét chip có DG13 | Màn Nối hồ sơ CMND cũ; CIF cũ nhận số CCCD; STP | C | Tự động (*UAT-CBS-05*) + trình duyệt |
+| TC-CBS-06 | TD-21 bỏ qua NFC | Bỏ qua chip | REFER `POSSIBLE_DUPLICATE_CIF` | C | Tự động (*UAT-CBS-05b*) |
+| TC-CBS-07 | TD-22 · trùng tên + ngày sinh, CMND khác | Đi hết luồng | REFER `POSSIBLE_DUPLICATE_CIF`, không nối CIF | C | Tự động (*UAT-CBS-06*) |
+| TC-CBS-08 | TD-23 · tài khoản ngủ đông | Gửi giấy tờ | Dừng, màn Tài khoản tạm ngừng | TB | Tự động (*UAT-CBS-07*) |
+| TC-CBS-09 | TD-29 · CIF tên cũ | Đi hết luồng | REFER `CIF_DATA_MISMATCH` | C | Tự động (*UAT-CBS-08*) |
+| TC-CBS-10 | Duyệt sau 22:00 | Duyệt lúc 22:30 | Ngày hiệu lực = ngày kế tiếp | TB | Tự động |
+| TC-CBS-11 | Địa chỉ 3 cấp cũ | Mở tài khoản | Địa chỉ gửi CBS 2 cấp, tỉnh mới; vào danh sách đối chiếu xã | TB | Tự động (*C19 §4*) |
+| TC-CBS-12 | Chọn số theo SĐT | Giữ số rồi duyệt | Tài khoản đúng số đã chọn; số người khác đang giữ → 409 | TB | Tự động |
+| TC-CBS-13 | Giữ số quá hạn, người khác lấy | Duyệt | Vẫn mở với số khác, báo `vanity_lost`, không thu phí | TB | Tự động |
+| TC-CBS-14 | OTP | Sai 5 lần, gửi dồn, hết hạn | Khoá 15 phút; 429 khi gửi dồn; 410 khi hết hạn; không lưu mã | C | Tự động (*C20*) |
+| TC-CBS-15 | TD-28 · FATCA | Khai "Có" | REFER `FATCA_US_PERSON` | C | Tự động (*UAT-EKYC-33*) + trình duyệt |
+| TC-CBS-16 | Mở hộ người khác | Khai "Không" | REFER `BENEFICIAL_OWNER_DECLARED` | C | Tự động |
+| TC-CBS-17 | Liveness không thấy mặt | 3 lần | Khoá 24 giờ; gián đoạn không tính lượt | C | Tự động (*C14*) |
+| TC-CBS-18 | TD-24 · CCCD báo mất | Gửi giấy tờ | REJECTED, màn Giấy tờ không hợp lệ | C | Tự động (*UAT-EKYC-30*) + trình duyệt |
+| TC-CBS-19 | TD-25 · máy khác đang làm | Gửi giấy tờ | Dừng `ACTIVE_ELSEWHERE` | C | Tự động (*UAT-EKYC-31*) + trình duyệt |
+| TC-CBS-20 | TD-26 · camera ảo | Bắt đầu | 403, màn Thiết bị không hỗ trợ | C | Tự động (*UAT-EKYC-32*) + trình duyệt |
+| TC-CBS-21 | TD-27 · tròn 16 tuổi hôm nay | Đi hết luồng | STP; so ngày theo giờ Việt Nam | C | Tự động (*UAT-EKYC-14*) |
+| TC-CBS-22 | Tạo đăng nhập | Mật khẩu chứa ngày sinh / yếu / trùng tên | 422 / 409; mật khẩu băm scrypt | C | Tự động (*C21*) + trình duyệt |
+| TC-CBS-23 | Smart OTP | PIN lặp, dãy, ngày sinh; đổi máy | 422; đổi máy gỡ máy cũ, SMS báo | C | Tự động (*C21*) + trình duyệt |
+| TC-CBS-24 | Phiên hết hạn | Mở lại sau 8 ngày | 410 `SESSION_EXPIRED`, màn riêng | TB | Tự động (*C06*) |
+
+## 7. Kiểm soát tài liệu
 
 ### Tài liệu tham chiếu
 
@@ -216,6 +247,7 @@ Chuẩn quốc tế: xem trường *Chuẩn tham chiếu* ở đầu trang.
 | 1.0 | 23/11/2026 | Han Dao | `95fb7b1` | Bản đầu |
 | 1.1 | 25/11/2026 | Han Dao | — | Thêm TC-APP-42, TC-CO-32 (tuổi tối thiểu 16); tổng 108 case; thêm mục kiểm soát tài liệu (phiên bản, lịch sử, phê duyệt) theo ISO/IEC/IEEE 29148 và 29119-3 |
 | 1.2 | 26/11/2026 | Han Dao | — | Chuẩn hoá cấu trúc theo ISO/IEC/IEEE 15289: khối thuộc tính đầu trang, tài liệu tham chiếu, thuật ngữ dùng chung (G02), mục kiểm soát tài liệu thống nhất |
+| 1.3 | 11/12/2026 | Han Dao | — | Thêm mục 6 TC-CBS-01 → 24 (Core Banking, OTP, KYC bổ sung, ngân hàng số, ngoại lệ hiếm); tổng 132 case |
 
 ### Phê duyệt
 

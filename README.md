@@ -26,7 +26,7 @@ A business analysis portfolio project for **Aegis Bank**, a fictional Vietnamese
 
 | # | Module | What it covers | Prototype | Jira |
 |---|---|---|---|---|
-| 1 | **eKYC – online account opening** | Consent, ID capture and OCR, NFC chip reading, liveness and face match, REFER handling, maker-checker review | Customer app `/app/`, Compliance back-office `/compliance/`, [`server/`](server/README.md), [Aegis Scan iOS app](ios/AegisScan/README.md) | [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
+| 1 | **eKYC – online account opening** | Consent, phone OTP, ID capture and OCR, NFC chip reading, KYC profile (FATCA, beneficial owner), liveness and face match, REFER handling, maker-checker review, Core Banking integration (CIF, asynchronous account opening, retry and dead-letter), digital banking setup | Customer app `/app/`, Compliance back-office `/compliance/`, Account opening ops `/account-opening/`, [`server/`](server/README.md), [Aegis Scan iOS app](ios/AegisScan/README.md) | [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
 | 2 | **Reconciliation** | File ingestion, EXACT / FUZZY / N:1 matching, exceptions with AI root-cause suggestions, data lineage, maker-checker GL posting | `/reconciliation/`, [`services/reconciliation`](services/reconciliation/README.md) | [SCRUM-7](https://baohandao2303.atlassian.net/browse/SCRUM-7) |
 | 3 | **Credit limit** | ISO 8583 authorization monitor, card limit profiles, Smart Fallback, Temporary Limit Boost, fraud alerts | `/credit-limit/`, card screens in `/app/` | [SCRUM-8](https://baohandao2303.atlassian.net/browse/SCRUM-8) |
 | 4 | **Open API & Payment Hub** *(draft)* | Third-party Open API under Circular 64/2024/TT-NHNN (OAuth2 + PKCE, mTLS, consent), cross-border payments with ISO 20022 pacs.008 / pacs.002 over Swift CBPR+ | Documentation only | [SCRUM-88](https://baohandao2303.atlassian.net/browse/SCRUM-88) |
@@ -39,7 +39,10 @@ A business analysis portfolio project for **Aegis Bank**, a fictional Vietnamese
 - NFC chip reading, with a manual-review fallback for phones without NFC
 - Active liveness check with the front camera and timed challenges
 - Results shown as a bank-style receipt: approved, under review (24-hour timeline) or rejected
-- Edge cases: unreadable document, resumed application, more information requested, existing customer, expired ID
+- Phone OTP, KYC profile (occupation, purpose, FATCA, beneficial owner) and choice of account number
+- Core Banking: "opening your account" state while CBS catches up, delayed opening after repeated CBS failures, existing customer (CIF) without a current account, old 9-digit ID linked through chip DG13, dormant account
+- Digital banking setup: username and password, Smart OTP bound to one device
+- Edge cases: unreadable document, resumed application, more information requested, existing customer, expired ID, ID reported lost, same ID in use on another phone, emulator or virtual camera, camera permission denied, NFC off, app interrupted during the face check, face not detected (3 tries then 24-hour lock), expired session
 - Card limit screens (LIM-M1 → M3): available vs total limit, Smart Fallback, Temporary Limit Boost and Boost lock alerts
 
 **Compliance back-office (`/compliance/`)**
@@ -66,6 +69,7 @@ A business analysis portfolio project for **Aegis Bank**, a fictional Vietnamese
 | Compliance back-office | http://localhost:5179/compliance/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/compliance/) |
 | Reconciliation | http://localhost:5179/reconciliation/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/reconciliation/) |
 | Credit limit | http://localhost:5179/credit-limit/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/credit-limit/) |
+| Account opening ops (Core Banking) | http://localhost:5179/account-opening/ | [Open](https://handao2303.github.io/aegis-ekyc-ui/account-opening/) |
 
 The UI is bilingual (Vietnamese / English) with light and dark themes. Use the **VI | EN** switch in the header; the choice is remembered. A `?lang=` URL parameter takes priority, so shared links open in the intended language.
 
@@ -99,7 +103,7 @@ npm run dev        # http://localhost:5179
 | `npm run start` | Serve `out/` locally |
 | `npm run lint` | Type-check with `tsc --noEmit` |
 | `npm run dev:all` | Start the web app, `ekyc-service` and `reconciliation-service` together |
-| `npm run test:server` | Run the eKYC backend tests |
+| `npm run test:server` | Run the eKYC backend tests (86 tests) |
 | `npm run test:rec` | Run the reconciliation-service tests (56 tests) |
 | `npm run deploy` | Build with the GitHub Pages base path and publish to `gh-pages` |
 
@@ -112,7 +116,7 @@ npm run dev:all    # ekyc-service on :8787, reconciliation-service, web on :5179
 ```
 
 - The web app detects the backend automatically on `localhost` or a LAN IP. Use `?api=<url>` to point elsewhere or `?api=off` for the offline demo.
-- **Customer app:** pick a test profile **TD-01 → TD-13** on the first screen. The outcome (STP, REFER, REJECTED, duplicate customer, expired ID…) comes from the backend.
+- **Customer app:** pick a test profile **TD-01 → TD-29** on the first screen. Without a backend the same profiles are simulated in the browser (`src/ekyc/demo.ts`), so every branch can be tried on the live demo. The outcome (STP, REFER, REJECTED, duplicate customer, expired ID…) comes from the backend.
 - **Compliance:** switch user in the left menu (Officer, second Officer, Team lead, CS) to try maker-checker, two-person threshold changes and masked views.
 
 ## Testing on iPhone
@@ -183,6 +187,7 @@ The customer app uses its own "Aurora" skin (scoped by the `skin-aurora` class):
 | Area | Tickets |
 |---|---|
 | Main mobile flow | SCRUM-17, 18, 19, 39, 46, 47 |
+| Core Banking, OTP, KYC profile, digital banking (C19–C21) | Not yet in Jira – see [C19](docs/01-ekyc/1.1-business/C19-core-banking-integration.md) |
 | Compliance queue and case detail | SCRUM-21, 48 |
 | Existing customer, expired ID | SCRUM-73, 74 |
 | Resume application | SCRUM-75 |

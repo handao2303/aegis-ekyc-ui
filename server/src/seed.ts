@@ -48,9 +48,25 @@ export function seed(svc: EkycService) {
   db.tx(() => {
     for (const s of STAFF) db.run("INSERT INTO staff (id, name, role) VALUES (?, ?, ?)", s.id, s.name, s.role);
 
-    // TD-08: khách đã có tài khoản active (C04 #2)
-    db.run("INSERT INTO customers (id_number_hash, full_name, dob, account_no, status, opened_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
-      svc.hashId("038085008899"), "HOÀNG THỊ LAN", "1985-06-25", "190312345678", now - 400 * D);
+    // ---- Core Banking mock (C19 §8 – dữ liệu khách hiện hữu) ----
+    const cif = (no: string, idNo: string | null, name: string, dob: string, ageDays: number, opts: { legacy?: string; segment?: string } = {}) =>
+      db.run("INSERT INTO cbs_cif (cif_no, id_number_hash, legacy_id_hash, legacy_id_masked, full_name, dob, status, segment, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)",
+        no, idNo ? svc.hashId(idNo) : null, opts.legacy ? svc.hashLegacyId(opts.legacy) : null, opts.legacy ? `${opts.legacy.slice(0, 3)}•••${opts.legacy.slice(-3)}` : null,
+        name, dob, opts.segment ?? null, now - ageDays * D);
+    const acct = (no: string, cifNo: string, status: "ACTIVE" | "DORMANT" | "CLOSED", ageDays: number, product = "payment") =>
+      db.run("INSERT INTO cbs_accounts (idempotency_key, account_no, cif_no, status, product, created_at) VALUES (?, ?, ?, ?, ?, ?)", "seed:" + no, no, cifNo, status, product, now - ageDays * D);
+    // TD-08: khách đã có tài khoản thanh toán đang hoạt động (C04 #2)
+    cif("CIF001004521", "038085008899", "HOÀNG THỊ LAN", "1985-06-25", 400); acct("190312345678", "CIF001004521", "ACTIVE", 400);
+    // TD-20: có CIF vì đang vay tiêu dùng, chưa có tài khoản thanh toán
+    cif("CIF001007733", "001087002020", "MAI XUÂN TRƯỜNG", "1987-02-20", 900, { segment: "LOAN" }); acct("LN2024000733", "CIF001007733", "ACTIVE", 900, "loan");
+    // TD-21: CIF mở năm 2015 bằng CMND 9 số, chưa cập nhật CCCD
+    cif("CIF000215502", null, "NGUYỄN VĂN HÙNG", "1978-12-21", 3900, { legacy: "162345678" }); acct("190300215502", "CIF000215502", "CLOSED", 3900);
+    // TD-22: CIF của một người khác trùng họ tên + ngày sinh, CMND khác
+    cif("CIF000318840", null, "NGUYỄN THỊ HOA", "1990-05-22", 3100, { legacy: "151234567" });
+    // TD-23: tài khoản ngủ đông (không giao dịch > 12 tháng)
+    cif("CIF000909123", "092086002323", "ĐÀO MINH TRÍ", "1986-03-23", 2200); acct("190300909123", "CIF000909123", "DORMANT", 2200);
+    // TD-29: CIF ghi họ tên cũ (trước khi đổi tên)
+    cif("CIF001102929", "048189002929", "PHẠM THỊ TÂM", "1989-09-29", 1500, { segment: "SAVING" }); acct("SV2023102929", "CIF001102929", "ACTIVE", 1500, "saving");
 
     // TD-13: máy dev-shared-13 đã từng dùng một CCCD khác trong 30 ngày (C13)
     db.run("INSERT INTO velocity_events (kind, key, value, created_at) VALUES ('device_ids', 'dev-shared-13', ?, ?)", svc.hashId("034001009999"), now - 3 * D);

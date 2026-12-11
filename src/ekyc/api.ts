@@ -64,7 +64,18 @@ export type SessionResult = {
   account_no: string | null; holder: string | null; reason: { code: string; message: string } | null;
   queued_at: number | null; decided_at: number | null;
   info_request: { id: number; items: string[]; message: string | null; deadline_at: number } | null;
+  /** C19: tài khoản CBS mở tách rời khỏi quyết định KYC */
+  account_status?: "OPENING" | "ACTIVE" | "FAILED" | null;
+  account_business_date?: string | null;
+  account_attempts?: number;
+  vanity_lost?: boolean;
+  requested_account_no?: string | null;
+  cif_mode?: "NEW" | "EXISTING" | "UPGRADE" | "UPGRADE_CANDIDATE" | null;
+  setup?: { login: boolean; smart_otp: boolean };
 };
+
+export type AccountOption = { account_no: string; valid: boolean; error: string | null; available: boolean; tier: "PHONE" | "VIP" | "STANDARD"; reasons: string[]; fee_vnd: number };
+export type AccountOptions = { phone: AccountOption | null; query: AccountOption | null; suggestions: AccountOption[] };
 
 export type Staff = { id: string; name: string; role: "OFFICER" | "LEAD" | "CS" };
 

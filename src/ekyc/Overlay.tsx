@@ -22,20 +22,31 @@ export function EkycOverlay() {
   );
 }
 
-/** Chọn hồ sơ mẫu TD-xx (C17) – chỉ hiện khi có backend */
+/** Nhóm hồ sơ mẫu trong danh sách chọn */
+const GROUPS: [string, string[]][] = [
+  ["Luồng eKYC", ["TD-01", "TD-02", "TD-03", "TD-04", "TD-05", "TD-06", "TD-07", "TD-12", "TD-13", "TD-14", "TD-15", "TD-16"]],
+  ["Core Banking (C19)", ["TD-17", "TD-18", "TD-19", "TD-20", "TD-21", "TD-22", "TD-23", "TD-29", "TD-08"]],
+  ["Ngoại lệ khác", ["TD-09", "TD-10", "TD-24", "TD-25", "TD-26", "TD-27", "TD-28"]],
+];
+
+/** Chọn hồ sơ mẫu TD-xx (C17). Có backend: kết quả do ekyc-service quyết định; không có: mô phỏng theo src/ekyc/demo.ts */
 export function PersonaPicker({ compact }: { compact?: boolean }) {
   const ek = useEkyc();
-  if (!ek?.live) return null;
+  if (!ek || ek.live === null) return null;
   return (
     <div className={compact ? "" : "mt-4 rounded-lg border border-dashed border-line-strong p-3"}>
       <label htmlFor="persona" className="flex items-center gap-1.5 text-caption font-semibold text-fg-secondary">
-        <FlaskConical className="size-3.5" /> Bản test · hồ sơ mẫu
+        <FlaskConical className="size-3.5" /> {ek.live ? "Bản test · hồ sơ mẫu" : "Bản demo · chọn tình huống test"}
       </label>
       <select id="persona" value={ek.persona.code} onChange={(e) => ek.setPersona(e.target.value)}
         className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-bg-surface px-2 text-body-sm outline-none focus:border-action focus:ring-4 focus:ring-focus">
-        {PERSONAS.map((p) => <option key={p.code} value={p.code}>{p.code} · {p.label}</option>)}
+        {GROUPS.map(([g, codes]) => (
+          <optgroup key={g} label={g}>
+            {codes.map((c) => PERSONAS.find((p) => p.code === c)).filter(Boolean).map((p) => <option key={p!.code} value={p!.code}>{p!.code} · {p!.label}</option>)}
+          </optgroup>
+        ))}
       </select>
-      <p className="mt-1 text-caption text-fg-tertiary">Kỳ vọng: {ek.persona.expect}</p>
+      <p className="mt-1 text-caption text-fg-tertiary">Kỳ vọng: {ek.persona.expect}{ek.live ? "" : " · mô phỏng, không có máy chủ"}</p>
     </div>
   );
 }

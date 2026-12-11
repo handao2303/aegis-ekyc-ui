@@ -16,6 +16,8 @@ type Handler = (c: Ctx) => unknown | Promise<unknown>;
 export type Security = { gatewaySecret?: string; allowedOrigins?: string[] };
 
 export function createApp(svc: EkycService, opts: { dev?: boolean; resetDb?: () => Db; security?: Security } = {}) {
+  // OTP chỉ trả kèm trong phản hồi ở môi trường dev/sandbox
+  svc.sandbox = !!opts.dev;
   if (!opts.dev && !opts.security?.gatewaySecret) throw new Error("Production cần GATEWAY_SHARED_SECRET – không chạy với danh tính nhân viên từ header tự khai");
   const routes: { method: string; re: RegExp; keys: string[]; h: Handler }[] = [];
   const route = (method: string, path: string, h: Handler) => {
@@ -42,6 +44,15 @@ export function createApp(svc: EkycService, opts: { dev?: boolean; resetDb?: () 
   route("POST", "/api/sessions/:id/consents/withdraw", (c) => svc.withdrawConsent(c.params.id, c.token!, c.body?.scope));
   route("GET", "/api/sessions/:id/notifications", (c) => svc.customerNotifications(c.params.id, c.token!));
   route("POST", "/api/sessions/:id/info-request/submit", (c) => svc.submitInfo(c.params.id, c.token!, c.body));
+  // C19–C21
+  route("POST", "/api/sessions/:id/otp/send", (c) => svc.sendOtp(c.params.id, c.token!));
+  route("POST", "/api/sessions/:id/otp/verify", (c) => svc.verifyOtp(c.params.id, c.token!, c.body?.code));
+  route("POST", "/api/sessions/:id/profile", (c) => svc.submitProfile(c.params.id, c.token!, c.body));
+  route("GET", "/api/sessions/:id/account-numbers", (c) => svc.accountNumberOptions(c.params.id, c.token!, c.query.get("q")));
+  route("POST", "/api/sessions/:id/account-number", (c) => svc.reserveAccountNumber(c.params.id, c.token!, c.body?.account_no ?? null));
+  route("POST", "/api/sessions/:id/liveness-failures", (c) => svc.livenessFailure(c.params.id, c.token!, c.body?.reason));
+  route("POST", "/api/sessions/:id/login-setup", (c) => svc.setupLogin(c.params.id, c.token!, c.body));
+  route("POST", "/api/sessions/:id/smart-otp", (c) => svc.activateSmartOtp(c.params.id, c.token!, c.body));
 
   // ---- Compliance ----
   route("GET", "/api/me", (c) => staff(c));
@@ -53,6 +64,9 @@ export function createApp(svc: EkycService, opts: { dev?: boolean; resetDb?: () 
   route("POST", "/api/cases/:id/decision", (c) => svc.makerDecision(c.params.id, staff(c), c.body));
   route("POST", "/api/cases/:id/checker", (c) => svc.checkerDecision(c.params.id, staff(c), c.body));
   route("POST", "/api/cases/:id/cic-retry", (c) => svc.retryCic(c.params.id, staff(c)));
+  route("GET", "/api/ops/account-openings", (c) => svc.accountOpenings(staff(c)));
+  route("POST", "/api/ops/account-openings/:id/retry", (c) => svc.retryAccountOpening(c.params.id, staff(c)));
+  route("GET", "/api/ops/address-reviews", (c) => svc.addressReviews(staff(c)));
   route("GET", "/api/config", (c) => { staff(c); return svc.configView(); });
   route("POST", "/api/config/changes", (c) => svc.requestConfigChange(staff(c), c.body));
   route("POST", "/api/config/changes/:cid/approve", (c) => svc.decideConfigChange(staff(c), Number(c.params.cid), true));

@@ -15,9 +15,9 @@ import { TERMS, TERMS_EFFECTIVE, TERMS_VERSION } from "../ekyc/terms";
 import { Modal } from "../components/ui";
 
 /* Định dạng dữ liệu thật từ backend */
-const dmy = (iso: string) => iso.split("-").reverse().join("/");
-const groupId = (id: string) => `${id.slice(0, 3)} ${id.slice(3, 6)} ${id.slice(6, 9)} ${id.slice(9)}`;
-const maskId = (id: string) => `${id.slice(0, 3)} •••• ${id.slice(-4)}`;
+export const dmy = (iso: string) => iso.split("-").reverse().join("/");
+export const groupId = (id: string) => `${id.slice(0, 3)} ${id.slice(3, 6)} ${id.slice(6, 9)} ${id.slice(9)}`;
+export const maskId = (id: string) => `${id.slice(0, 3)} •••• ${id.slice(-4)}`;
 const ITEM_LABEL: Record<string, [string, string]> = {
   FRONT_BLURRY: ["Ảnh mặt trước CCCD", "Front of ID card"],
   BACK_BLURRY_MRZ: ["Ảnh mặt sau CCCD", "Back of ID card"],
@@ -30,13 +30,17 @@ export type ScreenKey =
   | "intro" | "consent" | "reconsent" | "docType" | "captureFront" | "reviewFront" | "captureBack"
   | "ocrReview" | "nfc" | "unreadable" | "liveness" | "verifying"
   | "approved" | "refer" | "rejected" | "requestInfo" | "duplicate" | "resume" | "expiredDoc"
-  | "cardHome" | "boostOffer" | "boostLocked" | "privacy";
+  | "cardHome" | "boostOffer" | "boostLocked" | "privacy"
+  // C19–C21 · Core Banking, OTP, KYC bổ sung, ngân hàng số và các ngoại lệ mới
+  | "phoneOtp" | "kycProfile" | "accountNumber" | "accountOpening" | "openingDelayed" | "setupLogin" | "smartOtp"
+  | "existingCif" | "cmndUpgrade" | "dormant" | "docRevoked" | "activeElsewhere"
+  | "cameraDenied" | "nfcOff" | "interrupted" | "livenessRetry" | "sessionExpired" | "deviceBlocked";
 
 export type Outcome = "approved" | "refer" | "rejected";
 export type ScreenProps = { go: (k: ScreenKey) => void; outcome: Outcome };
 
 /* ---------- Thành phần dùng chung ---------- */
-function Section({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function Section({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cx("rounded-lg bg-bg-surface shadow-raised", className)}>
       {title && <h3 className="px-4 pt-4 text-body-sm font-semibold text-fg-secondary">{title}</h3>}
@@ -46,7 +50,7 @@ function Section({ title, children, className }: { title?: string; children: Rea
 }
 
 /** Dòng thông tin kiểu sao kê ngân hàng: nhãn trái, giá trị phải */
-function Row({ label, value, strong, tone }: { label: string; value: ReactNode; strong?: boolean; tone?: "danger" }) {
+export function Row({ label, value, strong, tone }: { label: string; value: ReactNode; strong?: boolean; tone?: "danger" }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
       <dt className="shrink-0 text-body-sm text-fg-tertiary">{label}</dt>
@@ -55,7 +59,7 @@ function Row({ label, value, strong, tone }: { label: string; value: ReactNode; 
   );
 }
 
-function StatusMark({ tone, icon }: { tone: "success" | "warning" | "danger"; icon: ReactNode }) {
+export function StatusMark({ tone, icon }: { tone: "success" | "warning" | "danger"; icon: ReactNode }) {
   const cls = { success: "bg-success-subtle text-success", warning: "bg-warning-subtle text-warning", danger: "bg-danger-subtle text-danger" }[tone];
   return <div className={cx("mx-auto grid size-20 place-items-center rounded-full ring-8 ring-white/70", cls)}>{icon}</div>;
 }
@@ -122,7 +126,7 @@ export function Consent({ go, reconsent }: ScreenProps & { reconsent?: boolean }
       step={0}
       onBack={() => go("intro")}
       footer={
-        <Button size="lg" block disabled={!ok} onClick={() => { if (ek) ek.marketing.current = !!v["scope-marketing"]; go(reconsent ? "liveness" : "docType"); }}>
+        <Button size="lg" block disabled={!ok} onClick={() => { if (ek) ek.marketing.current = !!v["scope-marketing"]; go(reconsent ? "liveness" : "phoneOtp"); }}>
           {ok ? tr("Đồng ý và tiếp tục", "Agree and continue") : tr("Chọn 2 mục bắt buộc", "Select the 2 required items")}
         </Button>
       }
@@ -234,7 +238,7 @@ function Corners({ ready, radius = 16 }: { ready: boolean; radius?: number }) {
   );
 }
 
-function CameraFallbackNote({ status, onRetry }: { status: string; onRetry: () => void }) {
+function CameraFallbackNote({ status, onRetry, onHelp }: { status: string; onRetry: () => void; onHelp?: () => void }) {
   const { tr } = useLang();
   if (status !== "denied" && status !== "unavailable") return null;
   return (
@@ -247,6 +251,7 @@ function CameraFallbackNote({ status, onRetry }: { status: string; onRetry: () =
             ? tr("Vào Cài đặt › Safari › Camera để cho phép. Tạm thời dùng ảnh minh hoạ.", "Allow it in Settings › Safari › Camera. Using a sample image for now.")
             : tr("Đang dùng ảnh minh hoạ để bạn đi tiếp luồng.", "Using a sample image so you can continue.")}
         </p>
+        {status === "denied" && onHelp && <button onClick={onHelp} className="mt-1 text-caption font-semibold underline">{tr("Xem hướng dẫn cấp quyền", "How to allow access")}</button>}
       </div>
       <button onClick={onRetry} className="interactive shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-caption font-semibold">{tr("Thử lại", "Retry")}</button>
     </div>
@@ -334,7 +339,7 @@ function CameraView({ side, go }: { side: "front" | "back"; go: (k: ScreenKey) =
           {live ? tr("Căn thẻ vừa khung rồi bấm chụp", "Fit the card in the frame, then tap") : aligned ? tr("Đã căn chỉnh – có thể chụp", "Aligned – ready to capture") : tr("Đang tìm giấy tờ…", "Looking for your card…")}
         </span>
       </div>
-      {real && <CameraFallbackNote status={cam.status} onRetry={cam.retry} />}
+      {real && <CameraFallbackNote status={cam.status} onRetry={cam.retry} onHelp={() => go("cameraDenied")} />}
       <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-caption text-white/70">
         <li>{tr("Không loá sáng", "No glare")}</li>
         <li>{tr("Đủ 4 góc", "All 4 corners")}</li>
@@ -447,6 +452,7 @@ export function OcrReview({ go }: ScreenProps) {
           <Row label={tr("Ngày sinh", "Date of birth")} value={o ? dmy(o.dob) : "15/03/1992"} />
           <Row label={tr("Giới tính", "Sex")} value={o?.sex === "M" ? tr("Nam", "Male") : tr("Nữ", "Female")} />
           <Row label={passport ? tr("Nơi sinh", "Place of birth") : tr("Quê quán", "Place of origin")} value={o?.origin ?? "Tân Châu, An Giang"} />
+          {!passport && <Row label={tr("Nơi thường trú", "Permanent address")} value={o?.address ?? ek?.persona.ocr.address ?? "Khóm Long Thạnh A, Phường Long Thạnh, Thị xã Tân Châu, Tỉnh An Giang"} />}
           <Row label={tr("Ngày cấp", "Date of issue")} value={o ? dmy(o.issued) : "12/06/2021"} />
           <Row label={tr("Có giá trị đến", "Expiry date")} value={o ? dmy(o.expiry) : "15/03/2032"} />
         </dl>
@@ -462,7 +468,7 @@ export function OcrReview({ go }: ScreenProps) {
 export function NfcScan({ go }: ScreenProps) {
   const { tr } = useLang();
   const ek = useEkyc();
-  const next = (read: boolean) => { if (ek) ek.chipRead.current = read; go("liveness"); };
+  const next = (read: boolean) => { if (ek) ek.chipRead.current = read; go("kycProfile"); };
   const [phase, setPhase] = useState<"idle" | "reading" | "done">("idle");
   const [pct, setPct] = useState(0);
   const [skip, setSkip] = useState(false);
@@ -523,6 +529,11 @@ export function NfcScan({ go }: ScreenProps) {
           {tr("Giấy tờ còn hạn dưới 30 ngày. Bạn vẫn mở được tài khoản, vui lòng cập nhật giấy tờ mới sau khi được cấp.", "It expires in less than 30 days. You can still open an account – please update it once renewed.")}
         </Alert>
       )}
+      {phase === "idle" && (
+        <button onClick={() => go("nfcOff")} className="interactive mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-md text-body-sm font-semibold text-action-subtle-fg">
+          {tr("Quét mãi không được? Kiểm tra NFC đã bật chưa", "Not working? Check NFC is turned on")}
+        </button>
+      )}
       {skip && phase !== "done" && (
         <Alert tone="warning" className="mt-4" title={tr("Hồ sơ sẽ được duyệt thủ công", "Your application will be reviewed manually")}>
           <p>{tr("Không đọc chip, nhân viên cần xem xét hồ sơ, thường trong 24 giờ.", "Without the chip, our team needs to review it, usually within 24 hours.")}</p>
@@ -568,6 +579,7 @@ export function Unreadable({ go }: ScreenProps) {
 /* ---------- 07 Khuôn mặt ---------- */
 export function Liveness({ go }: ScreenProps) {
   const { tr } = useLang();
+  const ek = useEkyc();
   const { real, setPhoto } = useCapture();
   const cam = useCamera("user", real);
   const live = real && cam.status === "live";
@@ -589,10 +601,19 @@ export function Liveness({ go }: ScreenProps) {
     const t = setTimeout(() => setI(i + 1), 1500);
     return () => clearTimeout(t);
   }, [i, go, challenges.length, live, setPhoto]);
+  // C14: app bị đẩy xuống nền (cuộc gọi đến, chuyển app) giữa lúc làm thử thách → huỷ lượt này, không tính là thất bại
+  const running = i >= 0 && i < challenges.length;
+  useEffect(() => {
+    if (!running) return;
+    const onHide = () => { if (document.visibilityState === "hidden") { void ek?.livenessFailure("INTERRUPTED"); go("interrupted"); } };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [running, ek, go]);
+  const fail = (reason: "NO_FACE" | "OCCLUDED" | "TOO_DARK") => { void ek?.livenessFailure(reason).then(() => go("livenessRetry")); };
   const done = Math.max(0, Math.min(i, challenges.length));
   const C = 2 * Math.PI * 128;
   return (
-    <Screen dark title={tr("Xác thực khuôn mặt", "Face verification")} step={3} onBack={() => go("nfc")}
+    <Screen dark title={tr("Xác thực khuôn mặt", "Face verification")} step={3} onBack={() => go("accountNumber")}
       footer={i < 0
         ? <Button size="lg" block disabled={real && cam.status === "starting"} onClick={() => setI(0)}>{tr("Tôi đã sẵn sàng", "I'm ready")}</Button>
         : <p className="text-center text-body-sm text-white/75 tabular" aria-live="polite">{tr("Đang kiểm tra", "Checking")} · {done}/{challenges.length}</p>}
@@ -620,9 +641,19 @@ export function Liveness({ go }: ScreenProps) {
         <p className="text-[22px] font-semibold">{i < 0 ? tr("Đưa khuôn mặt vào khung", "Fit your face in the oval") : i < challenges.length ? challenges[i] : tr("Hoàn tất", "Done")}</p>
         <p className="mt-1 text-body-sm text-white/70">{i < 0 ? tr("Bỏ kính râm, khẩu trang và mũ", "Remove sunglasses, mask and hat") : tr("Làm theo hướng dẫn", "Follow the instruction")}</p>
       </div>
-      {real && <CameraFallbackNote status={cam.status} onRetry={cam.retry} />}
+      {real && <CameraFallbackNote status={cam.status} onRetry={cam.retry} onHelp={() => go("cameraDenied")} />}
       {live && (
         <p className="mt-4 flex items-center justify-center gap-1.5 text-caption text-white/55"><FlipHorizontal2 className="size-3.5" />{tr("Bản demo: thử thách chạy theo thời gian, chưa nhận diện cử động thật", "Demo: prompts are timed; head movement isn't analysed yet")}</p>
+      )}
+      {i < 0 && (
+        <div className="mt-5 rounded-[16px] border border-dashed border-white/25 p-3">
+          <p className="text-caption font-semibold text-white/80">{tr("Bản test · giả lập SDK", "Test build · simulate the SDK")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {([["NO_FACE", tr("Không thấy mặt", "No face")], ["OCCLUDED", tr("Đeo kính / khẩu trang", "Glasses / mask")], ["TOO_DARK", tr("Thiếu sáng", "Too dark")]] as const).map(([r, l]) => (
+              <button key={r} onClick={() => fail(r)} className="interactive rounded-full bg-white/10 px-3 py-1.5 text-caption font-semibold">{l}</button>
+            ))}
+          </div>
+        </div>
       )}
     </Screen>
   );
@@ -682,7 +713,7 @@ export function Verifying({ go, outcome }: ScreenProps) {
 }
 
 /* ---------- Kết quả: bố cục biên lai ---------- */
-function Receipt({ children }: { children: ReactNode }) {
+export function Receipt({ children }: { children: ReactNode }) {
   return (
     <div className="mt-6 rounded-lg bg-bg-surface shadow-raised">
       <dl className="divide-y divide-dashed divide-[var(--border-strong)] px-4">{children}</dl>
@@ -695,17 +726,23 @@ export function Approved({ go }: ScreenProps) {
   const r = useEkyc()?.result;
   const acct = r?.account_no ?? "190366882025";
   const [copied, setCopied] = useState(false);
-  const next: [ReactNode, string, string][] = [
-    [<Lock key="l" className="size-5" />, tr("Tạo mã PIN giao dịch", "Set up your transaction PIN"), tr("Bắt buộc trước giao dịch đầu tiên", "Needed before your first payment")],
-    [<CreditCard key="c" className="size-5" />, tr("Phát hành thẻ ghi nợ ảo", "Get a virtual debit card"), tr("Dùng ngay, miễn phí năm đầu", "Ready instantly, free for year one")],
+  const setup = r?.setup ?? { login: false, smart_otp: false };
+  const next: [ReactNode, string, string, ScreenKey | null, boolean][] = [
+    [<UserCheck key="u" className="size-5" />, tr("Tạo tên đăng nhập", "Create your login"), tr("Dùng để đăng nhập ứng dụng", "To sign in to the app"), "setupLogin", setup.login],
+    [<Lock key="l" className="size-5" />, tr("Kích hoạt Smart OTP", "Turn on Smart OTP"), tr("Bắt buộc trước giao dịch đầu tiên", "Needed before your first payment"), setup.login ? "smartOtp" : "setupLogin", setup.smart_otp],
+    [<CreditCard key="c" className="size-5" />, tr("Phát hành thẻ ghi nợ ảo", "Get a virtual debit card"), tr("Dùng ngay, miễn phí năm đầu", "Ready instantly, free for year one"), null, false],
   ];
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  const bd = r?.account_business_date;
   const copy = () => {
     navigator.clipboard?.writeText(acct).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <Screen title={tr("Kết quả", "Result")} footer={<Button size="lg" block onClick={() => go("cardHome")}>{tr("Vào trang chủ", "Go to home")}</Button>}>
+    <Screen title={tr("Kết quả", "Result")} footer={setup.smart_otp
+      ? <Button size="lg" block onClick={() => go("cardHome")}>{tr("Vào trang chủ", "Go to home")}</Button>
+      : <Button size="lg" block onClick={() => go(setup.login ? "smartOtp" : "setupLogin")} iconRight={<ArrowRight className="size-5" />}>{tr("Thiết lập ngân hàng số", "Set up digital banking")}</Button>}>
       <div className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-full text-white" style={{ background: "var(--grad-action)" }}><CheckCircle2 className="size-6" /></span>
         <div>
@@ -737,8 +774,15 @@ export function Approved({ go }: ScreenProps) {
         </div>
       </div>
 
+      {r?.vanity_lost && (
+        <Alert tone="warning" className="mt-4" title={tr("Số bạn chọn đã được người khác dùng", "The number you picked was taken")}>
+          {tr(`Số ${r.requested_account_no} hết thời gian giữ trước khi hồ sơ được duyệt. Ngân hàng đã cấp số khác, miễn phí.`, `${r.requested_account_no} was released before approval and taken by someone else. We've given you another number, free of charge.`)}
+        </Alert>
+      )}
       <Receipt>
         <Row label={tr("Số dư khả dụng", "Available balance")} value="0 ₫" strong />
+        {bd && bd !== today && <Row label={tr("Ngày hiệu lực", "Effective date")} value={tr(`${dmy(bd)} (mở sau 22:00)`, `${dmy(bd)} (opened after 10 pm)`)} />}
+        {(r?.cif_mode === "EXISTING" || r?.cif_mode === "UPGRADE") && <Row label={tr("Hồ sơ khách hàng", "Customer profile")} value={tr("Gắn với hồ sơ bạn đã có tại Aegis", "Linked to your existing Aegis profile")} />}
         <Row label={tr("Mã hồ sơ", "Reference")} value={r?.session_id ?? "EKS-2611-0042"} />
       </Receipt>
 
@@ -746,15 +790,15 @@ export function Approved({ go }: ScreenProps) {
         <h3 className="text-body font-semibold">{tr("Việc tiếp theo", "Next steps")}</h3>
       </div>
       <ul className="mt-3 flex flex-col gap-3">
-        {next.map(([ic, t, d]) => (
+        {next.map(([ic, t, d, to, ok]) => (
           <li key={t}>
-            <button className="interactive flex w-full items-center gap-3 rounded-lg bg-bg-surface p-4 text-left shadow-raised">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-action-subtle text-action-subtle-fg">{ic}</span>
+            <button disabled={ok} onClick={() => to && go(to)} className="interactive flex w-full items-center gap-3 rounded-lg bg-bg-surface p-4 text-left shadow-raised disabled:opacity-70">
+              <span className={cx("grid size-11 shrink-0 place-items-center rounded-full", ok ? "bg-success-subtle text-success" : "bg-action-subtle text-action-subtle-fg")}>{ok ? <Check className="size-5" /> : ic}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-body-sm font-semibold">{t}</span>
-                <span className="block text-caption text-fg-tertiary">{d}</span>
+                <span className="block text-caption text-fg-tertiary">{ok ? tr("Đã xong", "Done") : d}</span>
               </span>
-              <span className="grid size-9 place-items-center rounded-full bg-bg-sunken"><ChevronRight className="size-4" /></span>
+              {!ok && <span className="grid size-9 place-items-center rounded-full bg-bg-sunken"><ChevronRight className="size-4" /></span>}
             </button>
           </li>
         ))}

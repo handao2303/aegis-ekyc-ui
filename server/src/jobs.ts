@@ -14,6 +14,9 @@ export function runJobs(svc: EkycService) {
     ["claim-auto-release", () => releaseIdleClaims(svc)],
     ["sla-escalation", () => slaEscalation(svc)],
     ["retention", () => retention(svc)],
+    ["account-opening-retry", () => accountOpeningRetry(svc)],
+    ["account-opening-reconcile", () => accountOpeningReconcile(svc)],
+    ["account-reservation-expire", () => expireReservations(svc)],
   ];
   for (const [name, fn] of jobs) {
     const n = fn();
@@ -114,4 +117,32 @@ export function retention(svc: EkycService) {
   // Bộ đếm velocity chỉ cần cửa sổ dài nhất (30 ngày, C13); quá hạn thì xoá vì key chứa số điện thoại / mã thiết bị
   svc.db.run("DELETE FROM velocity_events WHERE created_at < ?", now - 30 * D);
   return rows.length;
+}
+
+/* ---------------- C19 · Core Banking ---------------- */
+
+/** Thử lại mở tài khoản đến hạn (backoff 10s → 30s → 2' → 10' → 30', rồi dead-letter) */
+export function accountOpeningRetry(svc: EkycService) {
+  const rows = svc.db.all("SELECT id FROM sessions WHERE account_status = 'OPENING' AND account_next_at IS NOT NULL AND account_next_at <= ?", clock.now());
+  for (const r of rows) svc.openAccount(r.id);
+  return rows.length;
+}
+
+/** Đối soát: hồ sơ đã duyệt quá account_stuck_minutes mà chưa có tài khoản → cảnh báo vận hành một lần */
+export function accountOpeningReconcile(svc: EkycService) {
+  const cfg = svc.cfg(), now = clock.now();
+  const rows = svc.db.all(`SELECT id, account_status, account_attempts FROM sessions WHERE status IN ('STP_APPROVED','APPROVED')
+    AND COALESCE(account_status, '') <> 'ACTIVE' AND decided_at < ? AND stuck_alerted_at IS NULL`, now - cfg.account_stuck_minutes * 60_000);
+  for (const r of rows) {
+    svc.db.patchSession(r.id, { stuck_alerted_at: now });
+    svc.audit(r.id, SYS, "ACCOUNT_OPEN_STUCK", { reason: `${r.account_status ?? "NULL"} · ${r.account_attempts} lần` });
+    svc.event("ops.account.stuck", r.id, { account_status: r.account_status, attempts: r.account_attempts });
+    svc.notify(null, "OPS_ACCOUNT_STUCK", ["INTERNAL"], null, { session_id: r.id, minutes: cfg.account_stuck_minutes });
+  }
+  return rows.length;
+}
+
+/** Nhả số tài khoản đã giữ khi hết hạn */
+export function expireReservations(svc: EkycService) {
+  return Number(svc.db.run("DELETE FROM account_reservations WHERE expires_at < ?", clock.now()).changes);
 }

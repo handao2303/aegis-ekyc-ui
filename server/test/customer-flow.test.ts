@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { setup, run } from "./helpers.ts";
 import { clock, H, D } from "../src/db.ts";
 import { runJobs } from "../src/jobs.ts";
-import { cbsCreateAccount } from "../src/adapters.ts";
+import { cbsOpenAccount } from "../src/cbs.ts";
 import { findPersona } from "../src/personas.ts";
 
 const reasons = (svc: ReturnType<typeof setup>, id: string) => JSON.parse(svc.db.get("SELECT reasons_json FROM sessions WHERE id = ?", id)!.reasons_json);
@@ -15,8 +15,10 @@ test("UAT-EKYC-01 · TD-01 happy path có NFC → STP_APPROVED, có số TK và 
   assert.equal(res!.status, "STP_APPROVED");
   assert.equal(res!.outcome, "approved");
   assert.match(res!.account_no!, /^1903\d{8}$/);
-  const ns = svc.db.all("SELECT template, channels, status, payload FROM notifications WHERE session_id = ? ORDER BY id", s.session_id);
-  assert.deepEqual(ns.map((n) => [n.template, n.channels, n.status]), [["EKYC_APPROVED", "PUSH", "SENT"], ["EKYC_APPROVED", "SMS", "SENT"]]);
+  const ns = svc.db.all("SELECT template, channels, status, payload FROM notifications WHERE session_id = ? AND template <> 'OTP_PHONE_VERIFY' ORDER BY id", s.session_id);
+  // Push báo đã duyệt ngay; SMS chứa số tài khoản chỉ gửi khi CBS mở xong (C19)
+  assert.deepEqual(ns.map((n) => [n.template, n.channels, n.status]), [["EKYC_APPROVED", "PUSH", "SENT"], ["ACCOUNT_OPENED", "SMS", "SENT"]]);
+  assert.equal(res!.account_status, "ACTIVE");
   // P01 §4.1: Push đi qua APNs/FCM ở nước ngoài, không được mang số tài khoản
   assert.doesNotMatch(ns[0].payload, new RegExp(res!.account_no!));
   assert.match(ns[1].payload, new RegExp(res!.account_no!));
@@ -26,7 +28,8 @@ test("UAT-EKYC-01 · TD-01 happy path có NFC → STP_APPROVED, có số TK và 
 test("UAT-EKYC-11 · tạo tài khoản gọi lại 2 lần → 1 tài khoản", async () => {
   const svc = setup();
   const { s, res } = await run(svc, "TD-01");
-  assert.equal(cbsCreateAccount(svc.db, s.session_id), res!.account_no);
+  const again = cbsOpenAccount(svc.db, { idempotencyKey: s.session_id, attempt: 2, idNumber: "089192005678", idHash: svc.hashId("089192005678"), cif: { mode: "NEW", cif_no: null }, customer: { full_name: "X", dob: "1992-03-15" }, accountNo: null, product: "payment", cutoffHour: 22 });
+  assert.equal(again.account.account_no, res!.account_no);
   assert.equal(svc.db.get("SELECT COUNT(*) AS n FROM cbs_accounts WHERE idempotency_key = ?", s.session_id)!.n, 1);
 });
 
@@ -52,7 +55,8 @@ test("UAT-EKYC-03 · điều khoản đổi giữa chừng → bắt đồng ý 
   assert.throws(() => svc.resume(s.session_id, s.token), /Cần đồng ý lại/);
   assert.throws(() => svc.consent(s.session_id, s.token, { scopes: ["identity", "screening"], terms_version: "2026.11" }), /Điều khoản đã thay đổi/);
   svc.consent(s.session_id, s.token, { scopes: ["identity", "screening"], terms_version: "2026.12" });
-  assert.equal(svc.resume(s.session_id, s.token).next, "DOC");
+  // Chưa xác minh số điện thoại nên quay về bước OTP (C20)
+  assert.equal(svc.resume(s.session_id, s.token).next, "PHONE_OTP");
 });
 
 test("Consent: thiếu mục bắt buộc → 422", () => {
@@ -124,7 +128,7 @@ test("UAT-EKYC-14 · 17 tuổi với sản phẩm tín dụng → REJECTED UNDER
 
 test("UAT-EKYC-15 · tiếp tục phiên dở → về đúng bước, liveness làm lại", async () => {
   const svc = setup();
-  const { s } = await run(svc, "TD-01", {}, "chip");
+  const { s } = await run(svc, "TD-01", {}, "profile");
   clock.advance(31 * 60_000);
   assert.equal(runJobs(svc)["session-abandon-scan"], 1);
   assert.equal(svc.result(s.session_id).status, "ABANDONED");
