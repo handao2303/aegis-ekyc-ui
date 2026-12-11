@@ -25,9 +25,10 @@ const security = { gatewaySecret: process.env.GATEWAY_SHARED_SECRET, allowedOrig
 const app = createApp(svc, { dev: DEV, resetDb, security });
 app.server().listen(PORT, HOST, () => console.log(`ekyc-service chạy tại http://localhost:${PORT} (${DEV ? "dev" : "production"})`));
 
-// Job nền mỗi phút (production: Cloud Scheduler gọi từng job theo lịch trong C06/C09/C12)
+// Job nền mỗi 10 giây để lần thử lại mở tài khoản đầu tiên (10s) chạy đúng hẹn.
+// Production: Pub/Sub tự giao lại sự kiện theo retry policy; Cloud Scheduler gọi các job theo lịch C06/C09/C12/C19.
 setInterval(() => {
   const r = runJobs(svc);
   const changed = Object.entries(r).filter(([, n]) => n);
   if (changed.length) console.log("jobs", Object.fromEntries(changed));
-}, 60_000).unref();
+}, 10_000).unref();

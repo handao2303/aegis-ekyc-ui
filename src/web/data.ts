@@ -5,7 +5,8 @@ import type { L10n } from "../i18n";
 export type ReasonCode =
   | "LIVENESS_BORDERLINE" | "PEP_MATCH" | "SANCTION_MATCH" | "CIC_TIMEOUT" | "DOC_DATA_MISMATCH"
   | "NFC_SKIPPED" | "DEVICE_MULTI_IDENTITY" | "PRIOR_REJECTION" | "RISK_MEDIUM"
-  | "CHIP_AUTH_FAILED" | "OCR_UNREADABLE" | "IDENTITY_MISMATCH" | "DEDUP_UNAVAILABLE" | "DEVICE_RISK" | "FOREIGN_NATIONAL";
+  | "CHIP_AUTH_FAILED" | "OCR_UNREADABLE" | "IDENTITY_MISMATCH" | "DEDUP_UNAVAILABLE" | "DEVICE_RISK" | "FOREIGN_NATIONAL"
+  | "POSSIBLE_DUPLICATE_CIF" | "CIF_DATA_MISMATCH" | "FATCA_US_PERSON" | "BENEFICIAL_OWNER_DECLARED" | "NATIONAL_DB_UNAVAILABLE";
 
 export const REASONS: Record<ReasonCode, { label: L10n; tone: Tone }> = {
   LIVENESS_BORDERLINE: { label: { vi: "Liveness vùng biên", en: "Borderline liveness" }, tone: "warning" },
@@ -23,6 +24,13 @@ export const REASONS: Record<ReasonCode, { label: L10n; tone: Tone }> = {
   DEDUP_UNAVAILABLE: { label: { vi: "Chưa tra trùng được", en: "Duplicate check unavailable" }, tone: "info" },
   DEVICE_RISK: { label: { vi: "Thiết bị rủi ro", en: "Risky device" }, tone: "danger" },
   FOREIGN_NATIONAL: { label: { vi: "Người nước ngoài – kiểm tra thị thực", en: "Foreign national – check visa" }, tone: "info" },
+  // C19 – Core Banking
+  POSSIBLE_DUPLICATE_CIF: { label: { vi: "Nghi trùng CIF cũ (CMND)", en: "Possible legacy CIF (old ID)" }, tone: "warning" },
+  CIF_DATA_MISMATCH: { label: { vi: "CIF lệch thông tin giấy tờ", en: "CIF differs from ID" }, tone: "warning" },
+  // C20 – KYC bổ sung
+  FATCA_US_PERSON: { label: { vi: "FATCA – cần mẫu W-9", en: "FATCA – W-9 needed" }, tone: "info" },
+  BENEFICIAL_OWNER_DECLARED: { label: { vi: "Có chủ sở hữu hưởng lợi khác", en: "Other beneficial owner" }, tone: "danger" },
+  NATIONAL_DB_UNAVAILABLE: { label: { vi: "Chưa tra được CSDL dân cư", en: "National ID DB unavailable" }, tone: "info" },
 };
 
 export type CaseStatus = "new" | "in_progress" | "resubmitted" | "pending_customer" | "pending_checker";

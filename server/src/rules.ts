@@ -4,14 +4,22 @@ import type { Config } from "./config.ts";
 
 export type Flag =
   | "DOC_DATA_MISMATCH" | "PRIOR_REJECTION" | "IDENTITY_MISMATCH" | "DEDUP_UNAVAILABLE"
-  | "DEVICE_MULTI_IDENTITY" | "DEVICE_RISK" | "CHIP_AUTH_FAILED" | "NFC_SKIPPED" | "OCR_UNREADABLE" | "FOREIGN_NATIONAL";
+  | "DEVICE_MULTI_IDENTITY" | "DEVICE_RISK" | "CHIP_AUTH_FAILED" | "NFC_SKIPPED" | "OCR_UNREADABLE" | "FOREIGN_NATIONAL"
+  // C19 – Core Banking: CIF trùng tên + ngày sinh (CMND cũ) chưa xác nhận được bằng chip; CIF lệch thông tin với giấy tờ
+  | "POSSIBLE_DUPLICATE_CIF" | "CIF_DATA_MISMATCH"
+  // C20 – KYC bổ sung: khai là US person (FATCA), mở tài khoản cho người khác hưởng lợi
+  | "FATCA_US_PERSON" | "BENEFICIAL_OWNER_DECLARED"
+  // C05 – không tra được CSDL quốc gia về dân cư
+  | "NATIONAL_DB_UNAVAILABLE";
 
 export type ReferReason =
   | Flag | "LIVENESS_BORDERLINE" | "PEP_MATCH" | "SANCTION_MATCH" | "CIC_TIMEOUT" | "RISK_MEDIUM";
 
 export type RejectReason =
   | "DOC_EXPIRED" | "UNDER_AGE" | "RISK_HIGH" | "SANCTION_MATCH" | "LIVENESS_FAILED" | "FACE_MISMATCH"
-  | "NO_RESPONSE" | "MANUAL_REJECT";
+  | "NO_RESPONSE" | "MANUAL_REJECT"
+  // C05 – CSDL dân cư báo giấy tờ đã khai báo mất / bị thu hồi
+  | "DOC_REPORTED_LOST" | "DOC_REVOKED";
 
 /* ---------- Định danh ---------- */
 /** Chuẩn hoá số CCCD trước khi so (C04 §3): bỏ khoảng trắng, đủ 12 chữ số */
@@ -33,8 +41,9 @@ export const maskName = (name: string) =>
 const norm = (s: string | undefined | null) => String(s ?? "").normalize("NFC").trim().toUpperCase().replace(/\s+/g, " ");
 
 /* ---------- RULE-EKYC-10 · Hợp lệ giấy tờ & tuổi (C05) ---------- */
+/** Tuổi tính theo ngày giờ Việt Nam (UTC+7): 00:00–06:59 sáng giờ VN vẫn là ngày hôm trước theo UTC */
 export function ageOn(dobIso: string, todayMs: number): number {
-  const b = new Date(dobIso + "T00:00:00Z"), t = new Date(todayMs);
+  const b = new Date(dobIso + "T00:00:00Z"), t = new Date(todayMs + 7 * 3_600_000);
   let a = t.getUTCFullYear() - b.getUTCFullYear();
   const m = t.getUTCMonth() - b.getUTCMonth();
   if (m < 0 || (m === 0 && t.getUTCDate() < b.getUTCDate())) a--;
@@ -46,7 +55,8 @@ export type DocCheck =
   | { ok: false; reject: "DOC_EXPIRED" | "UNDER_AGE"; message: string };
 
 export function checkDocument(doc: { dob: string; expiry: string }, product: "payment" | "credit", cfg: Config, nowMs: number): DocCheck {
-  const today = new Date(nowMs).toISOString().slice(0, 10);
+  // Giấy tờ còn hiệu lực hết ngày hết hạn, theo giờ Việt Nam
+  const today = new Date(nowMs + 7 * 3_600_000).toISOString().slice(0, 10);
   if (doc.expiry < today) return { ok: false, reject: "DOC_EXPIRED", message: "Giấy tờ đã hết hạn" };
   const minAge = product === "credit" ? cfg.min_age_credit : cfg.min_age_payment;
   if (ageOn(doc.dob, nowMs) < minAge) return { ok: false, reject: "UNDER_AGE", message: "Chưa đủ điều kiện độ tuổi" };
@@ -148,6 +158,10 @@ export function customerSafeReason(code: RejectReason | "STOPPED_DUPLICATE" | st
     case "UNDER_AGE": return { code, message: "Chưa đủ điều kiện độ tuổi cho sản phẩm này." };
     case "STOPPED_DUPLICATE": return { code, message: "Giấy tờ này đã được dùng để mở tài khoản. Vui lòng đăng nhập." };
     case "NO_RESPONSE": return { code, message: "Hồ sơ đã bị huỷ do quá hạn bổ sung." };
+    case "DOC_REPORTED_LOST":
+    case "DOC_REVOKED": return { code: "DOC_NOT_VALID", message: "Giấy tờ này đã được thông báo mất hoặc không còn hiệu lực. Nếu bạn đã tìm lại giấy tờ, vui lòng đến cơ quan Công an để khôi phục rồi thử lại." };
+    case "DORMANT_ACCOUNT": return { code, message: "Bạn đã có tài khoản Aegis đang tạm ngừng hoạt động. Vui lòng kích hoạt lại thay vì mở tài khoản mới." };
+    case "ACTIVE_ELSEWHERE": return { code, message: "Giấy tờ này đang được dùng cho một hồ sơ trên thiết bị khác." };
     default: return { code: "GENERAL", message: "Hiện chưa thể mở tài khoản trực tuyến. Vui lòng liên hệ quầy giao dịch hoặc tổng đài 1900 6868." };
   }
 }

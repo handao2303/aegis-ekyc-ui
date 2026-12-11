@@ -87,19 +87,62 @@ CREATE TABLE IF NOT EXISTS consents (
   created_at INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS customers (
-  id_number_hash TEXT PRIMARY KEY,
+-- C19: Core Banking mock – CIF (khách hàng) và tài khoản tách riêng như CBS thật
+CREATE TABLE IF NOT EXISTS cbs_cif (
+  cif_no TEXT PRIMARY KEY,
+  id_number_hash TEXT UNIQUE,
+  legacy_id_hash TEXT,
+  legacy_id_masked TEXT,
   full_name TEXT NOT NULL,
   dob TEXT NOT NULL,
-  account_no TEXT NOT NULL,
-  status TEXT NOT NULL,
-  opened_at INTEGER NOT NULL
+  status TEXT NOT NULL DEFAULT 'ACTIVE',
+  segment TEXT,
+  created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS ix_cif_legacy ON cbs_cif(legacy_id_hash);
 
 CREATE TABLE IF NOT EXISTS cbs_accounts (
   idempotency_key TEXT PRIMARY KEY,
   account_no TEXT NOT NULL UNIQUE,
+  cif_no TEXT,
+  status TEXT NOT NULL DEFAULT 'ACTIVE',
+  product TEXT NOT NULL DEFAULT 'payment',
+  business_date TEXT,
   created_at INTEGER NOT NULL
+);
+
+-- Số tài khoản khách chọn, giữ chỗ có thời hạn
+CREATE TABLE IF NOT EXISTS account_reservations (
+  account_no TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+-- OTP xác minh số điện thoại: chỉ lưu băm của mã
+CREATE TABLE IF NOT EXISTS otp_challenges (
+  session_id TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  send_count INTEGER NOT NULL DEFAULT 1,
+  sent_at INTEGER NOT NULL,
+  locked_until INTEGER
+);
+
+-- C21: tài khoản ngân hàng số và Smart OTP gắn thiết bị
+CREATE TABLE IF NOT EXISTS digital_users (
+  username TEXT PRIMARY KEY,
+  cif_no TEXT NOT NULL UNIQUE,
+  session_id TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS smart_otp (
+  cif_no TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  pin_hash TEXT NOT NULL,
+  activated_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS kyc_decisions (
@@ -208,6 +251,29 @@ CREATE TRIGGER IF NOT EXISTS decision_no_delete BEFORE DELETE ON kyc_decisions B
 CREATE TRIGGER IF NOT EXISTS consent_no_update BEFORE UPDATE ON consents BEGIN SELECT RAISE(ABORT, 'consents is append-only'); END;
 `;
 
+/** Cột thêm cho C19–C21 (Core Banking, KYC bổ sung, OTP, thiết lập ngân hàng số) */
+const SESSION_COLUMNS_V3: [string, string][] = [
+  ["device_integrity", "TEXT"],
+  ["address", "TEXT"],
+  ["phone_verified_at", "INTEGER"],
+  ["profile_json", "TEXT"],
+  ["cif_mode", "TEXT"],
+  ["cif_no", "TEXT"],
+  ["cif_candidate", "TEXT"],
+  ["account_status", "TEXT"],
+  ["account_attempts", "INTEGER NOT NULL DEFAULT 0"],
+  ["account_next_at", "INTEGER"],
+  ["account_error", "TEXT"],
+  ["account_business_date", "TEXT"],
+  ["account_opened_at", "INTEGER"],
+  ["requested_account_no", "TEXT"],
+  ["vanity_lost", "INTEGER NOT NULL DEFAULT 0"],
+  ["cbs_payload_json", "TEXT"],
+  ["stuck_alerted_at", "INTEGER"],
+  ["liveness_attempts", "INTEGER NOT NULL DEFAULT 0"],
+  ["liveness_locked_until", "INTEGER"],
+];
+
 export class Db {
   raw: DatabaseSync;
   constructor(path = ":memory:") {
@@ -220,8 +286,23 @@ export class Db {
   /** Thêm cột mới cho DB tạo từ phiên bản trước (SQLite không có ADD COLUMN IF NOT EXISTS) */
   private migrate() {
     const cols = new Set(this.all<{ name: string }>("PRAGMA table_info(sessions)").map((c) => c.name));
-    const add: [string, string][] = [["doc_type", "TEXT NOT NULL DEFAULT 'CCCD'"], ["nationality", "TEXT"], ["passport_masked", "TEXT"]];
+    const add: [string, string][] = [
+      ["doc_type", "TEXT NOT NULL DEFAULT 'CCCD'"], ["nationality", "TEXT"], ["passport_masked", "TEXT"],
+      ...SESSION_COLUMNS_V3,
+    ];
     for (const [c, def] of add) if (!cols.has(c)) this.raw.exec(`ALTER TABLE sessions ADD COLUMN ${c} ${def}`);
+    // DB tạo trước C19: cbs_accounts chưa có cột CIF; bảng customers cũ chuyển sang cbs_cif
+    const acc = new Set(this.all<{ name: string }>("PRAGMA table_info(cbs_accounts)").map((c) => c.name));
+    for (const [c, def] of [["cif_no", "TEXT"], ["status", "TEXT NOT NULL DEFAULT 'ACTIVE'"], ["product", "TEXT NOT NULL DEFAULT 'payment'"], ["business_date", "TEXT"]] as const)
+      if (!acc.has(c)) this.raw.exec(`ALTER TABLE cbs_accounts ADD COLUMN ${c} ${def}`);
+    if (this.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers'")) {
+      for (const c of this.all("SELECT * FROM customers")) {
+        const cif = "CIF" + String(c.id_number_hash).slice(0, 9).toUpperCase();
+        this.run("INSERT OR IGNORE INTO cbs_cif (cif_no, id_number_hash, full_name, dob, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)", cif, c.id_number_hash, c.full_name, c.dob, c.opened_at);
+        this.run("INSERT OR IGNORE INTO cbs_accounts (idempotency_key, account_no, cif_no, status, created_at) VALUES (?, ?, ?, ?, ?)", "migrated:" + c.account_no, c.account_no, cif, c.status, c.opened_at);
+      }
+      this.raw.exec("DROP TABLE customers");
+    }
   }
   all<T = Row>(sql: string, ...p: any[]): T[] { return this.raw.prepare(sql).all(...p) as T[]; }
   get<T = Row>(sql: string, ...p: any[]): T | undefined { return this.raw.prepare(sql).get(...p) as T | undefined; }

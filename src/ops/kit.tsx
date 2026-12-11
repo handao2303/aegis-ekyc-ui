@@ -1,7 +1,7 @@
 /* Bộ khung dashboard vận hành (Đối soát, Hạn mức) – phong cách sidebar xám, vùng làm việc trắng, gradient tím → cam */
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeftRight, Bell, ChevronDown, CreditCard, Download, LogOut, Search, ShieldCheck, Sparkles, X,
+  ArrowLeftRight, Bell, ChevronDown, CreditCard, Download, Landmark, LogOut, Search, ShieldCheck, Sparkles, X,
   type LucideIcon,
 } from "lucide-react";
 import { cx } from "../components/ui";
@@ -84,10 +84,11 @@ export function StatCard({ icon: Icon, value, caption, label, delta, featured, o
   );
 }
 
-export function Table({ head, children, empty, minWidth = 720 }: { head: ReactNode[]; children: ReactNode; empty?: boolean; minWidth?: number }) {
+export function Table({ head, children, empty, minWidth = 720, label }: { head: ReactNode[]; children: ReactNode; empty?: boolean; minWidth?: number; label?: string }) {
   const { tr } = useLang();
   return (
-    <div className="overflow-x-auto">
+    // Bảng rộng hơn màn hình thì cuộn ngang được bằng phím mũi tên (WCAG 2.1.1)
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label ?? tr("Bảng dữ liệu", "Data table")}>
       <table className="w-full border-separate border-spacing-0 text-body-sm" style={{ minWidth }}>
         <thead>
           <tr>
@@ -173,6 +174,20 @@ function smooth(pts: [number, number][]) {
   return d;
 }
 
+/** Bước chia "đẹp" (1, 2, 2,5, 5 × 10ⁿ) để nhãn trục Y là số tròn */
+export function niceScale(lo: number, hi: number, target = 5) {
+  const raw = (hi - lo || Math.abs(hi) || 1) / target;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw - 1e-9) ?? 10) * mag;
+  const fix = (n: number) => Number(n.toPrecision(12)); // bỏ sai số dấu phẩy động (1.2000000000000002)
+  const min = fix(Math.floor(lo / step + 1e-9) * step);
+  let max = fix(Math.ceil(hi / step - 1e-9) * step);
+  if (max <= min) max = fix(min + step);
+  const ticks: number[] = [];
+  for (let i = 0; min + i * step <= max + step / 2; i++) ticks.push(fix(min + i * step));
+  return { min, max, ticks };
+}
+
 export function LineChart({ labels, series, format, height = 240, min, max }: { labels: string[]; series: Series[]; format: (n: number) => string; height?: number; min?: number; max?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
@@ -186,14 +201,17 @@ export function LineChart({ labels, series, format, height = 240, min, max }: { 
   }, []);
   const pad = { l: 52, r: 12, t: 12, b: 26 };
   const all = series.flatMap((s) => s.values);
-  const lo = min ?? Math.min(...all) * 0.9;
-  const hi = max ?? Math.max(...all) * 1.08;
+  const scale = useMemo(() => niceScale(min ?? Math.min(...all) * 0.9, max ?? Math.max(...all) * 1.08), [min, max, all.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { min: lo, max: hi, ticks } = scale;
   const x = (i: number) => pad.l + (i * (w - pad.l - pad.r)) / Math.max(1, labels.length - 1);
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (height - pad.t - pad.b);
-  const ticks = useMemo(() => Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4), [lo, hi]);
   return (
     <div ref={ref} className="relative w-full">
-      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(", ")} onMouseLeave={() => setHover(null)}>
+      <table className="sr-only">
+        <thead><tr><th scope="col">{"\u00a0"}</th>{series.map((s) => <th key={s.name} scope="col">{s.name}</th>)}</tr></thead>
+        <tbody>{labels.map((l, i) => <tr key={l + i}><th scope="row">{l}</th>{series.map((s) => <td key={s.name}>{format(s.values[i])}</td>)}</tr>)}</tbody>
+      </table>
+      <svg width={w} height={height} aria-hidden onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="var(--border-subtle)" />
@@ -249,9 +267,8 @@ export function HBars({ rows, format }: { rows: { label: string; value: number }
 /* ---------- Khung trang ---------- */
 
 export type NavItem<V extends string> = { id: V; label: string; icon: LucideIcon; count?: number };
-type Module = "compliance" | "reconciliation" | "credit-limit";
+type Module = "compliance" | "reconciliation" | "credit-limit" | "account-opening";
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 function ModuleSwitch({ current }: { current: Module }) {
   const { tr } = useLang();
@@ -267,6 +284,7 @@ function ModuleSwitch({ current }: { current: Module }) {
     { id: "compliance", label: "Compliance", desc: tr("Xét duyệt eKYC", "eKYC review"), icon: ShieldCheck },
     { id: "reconciliation", label: tr("Đối soát", "Reconciliation"), desc: tr("Khớp giao dịch & GL", "Matching & GL"), icon: ArrowLeftRight },
     { id: "credit-limit", label: tr("Hạn mức", "Credit limit"), desc: tr("Authorization & Boost", "Authorization & Boost"), icon: CreditCard },
+    { id: "account-opening", label: tr("Mở tài khoản", "Account opening"), desc: tr("Core Banking · CIF", "Core Banking · CIF"), icon: Landmark },
   ];
   const cur = mods.find((m) => m.id === current)!;
   return (
@@ -282,7 +300,7 @@ function ModuleSwitch({ current }: { current: Module }) {
       {open && (
         <div role="menu" className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-[14px] border border-line-subtle bg-bg-surface p-1.5 shadow-overlay">
           {mods.map((m) => (
-            <a key={m.id} role="menuitem" href={`${BASE}/${m.id}/`} aria-current={m.id === current ? "page" : undefined}
+            <a key={m.id} role="menuitem" href={`../${m.id}/`} aria-current={m.id === current ? "page" : undefined}
               className={cx("interactive flex items-center gap-3 rounded-[10px] p-2", m.id === current && "bg-bg-sunken")}>
               <m.icon className="size-4 text-[#8a45e0]" aria-hidden />
               <span><span className="block text-body-sm font-semibold">{m.label}</span><span className="block text-caption text-fg-tertiary">{m.desc}</span></span>

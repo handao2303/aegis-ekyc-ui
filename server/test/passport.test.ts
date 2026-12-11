@@ -1,7 +1,7 @@
 /* Hộ chiếu: Việt Nam (có số định danh) và nước ngoài */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setup, run, staff } from "./helpers.ts";
+import { setup, run, staff, verifyPhone } from "./helpers.ts";
 import { findPersona } from "../src/personas.ts";
 
 const reasons = (svc: ReturnType<typeof setup>, id: string) => JSON.parse(svc.db.get("SELECT reasons_json FROM sessions WHERE id = ?", id)!.reasons_json);
@@ -39,6 +39,7 @@ test("C05 · hộ chiếu không hợp lệ bị chặn ở bước giấy tờ"
   const svc = setup();
   const p = findPersona("TD-14");
   const { s } = await run(svc, "TD-14", {}, "consent");
+  verifyPhone(svc, s);
   await assert.rejects(svc.submitDocument(s.session_id, s.token, { ...p.ocr, id_number: undefined }), /số định danh/);
   await assert.rejects(svc.submitDocument(s.session_id, s.token, { ...p.ocr, passport_no: "C1-23" }), /Số hộ chiếu/);
   await assert.rejects(svc.submitDocument(s.session_id, s.token, { ...p.ocr, nationality: "VN" }), /quốc tịch/);

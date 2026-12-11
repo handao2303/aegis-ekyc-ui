@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { ExternalLink, Monitor, Moon, Palette, ShieldCheck, Smartphone, Sun } from "lucide-react";
 import { LangProvider } from "../i18n";
 import { cx } from "../components/ui";
@@ -98,15 +97,17 @@ function UiKit() {
 
           <div className="hidden shrink-0 items-center gap-1 xl:flex">
             {[
-              { href: "/app/", label: "App khách hàng" },
-              { href: "/compliance/", label: "Compliance" },
-              { href: "/reconciliation/", label: "Đối soát" },
-              { href: "/credit-limit/", label: "Hạn mức" },
+              // Đường dẫn tương đối: chạy đúng ở local, GitHub Pages (/aegis-ekyc-ui/) và mọi nơi host bản tĩnh
+              { href: "app/", label: "App khách hàng" },
+              { href: "compliance/", label: "Compliance" },
+              { href: "reconciliation/", label: "Đối soát" },
+              { href: "credit-limit/", label: "Hạn mức" },
+              { href: "account-opening/", label: "Mở tài khoản" },
             ].map((l) => (
-              <Link key={l.href} href={l.href} className="interactive inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-body-sm font-medium text-action-subtle-fg">
+              <a key={l.href} href={l.href} className="interactive inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-body-sm font-medium text-action-subtle-fg">
                 {l.label}
                 <ExternalLink className="size-3.5" aria-hidden />
-              </Link>
+              </a>
             ))}
           </div>
 

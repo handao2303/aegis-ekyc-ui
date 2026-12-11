@@ -40,6 +40,23 @@ export const DEFAULT_CONFIG = {
   retention_rejected_days: 1825,
   // CMS điều khoản (IF-02)
   terms_version: "2026.11",
+  // C20 – OTP số điện thoại
+  require_phone_otp: true,
+  otp_ttl_seconds: 300,
+  otp_max_attempts: 5,
+  otp_lock_minutes: 15,
+  otp_resend_seconds: 60,
+  otp_max_sends: 5,
+  // C20 – KYC bổ sung (nghề nghiệp, mục đích, FATCA, chủ sở hữu hưởng lợi)
+  require_kyc_profile: true,
+  // C14 – số lần SDK liveness không chụp được khuôn mặt trước khi tạm khoá
+  liveness_max_attempts: 3,
+  liveness_lock_hours: 24,
+  // C19 – Core Banking
+  cbs_cutoff_hour: 22,
+  account_max_attempts: 5,
+  account_stuck_minutes: 15,
+  account_reservation_minutes: 30,
 };
 
 export type Config = typeof DEFAULT_CONFIG;
@@ -56,4 +73,10 @@ export const CONFIG_BOUNDS: Partial<Record<ConfigKey, [number, number]>> = {
   liveness_pass: [0, 1], liveness_fail: [0, 1], face_match_pass: [0, 1], face_match_fail: [0, 1], max_capture_failures: [1, 10],
   velocity_device_sessions_24h: [1, 50], velocity_phone_sessions_24h: [1, 50], velocity_device_ids_30d: [2, 10], velocity_liveness_failures_24h: [1, 50],
   retention_withdrawn_hours: [1, 72], retention_rejected_days: [1, 3650],
+  otp_ttl_seconds: [60, 600], otp_max_attempts: [3, 10], otp_lock_minutes: [5, 1440], otp_resend_seconds: [30, 300], otp_max_sends: [1, 10],
+  liveness_max_attempts: [1, 10], liveness_lock_hours: [1, 72],
+  cbs_cutoff_hour: [18, 23], account_max_attempts: [1, 10], account_stuck_minutes: [5, 120], account_reservation_minutes: [5, 1440],
 };
+
+/** Khoảng chờ giữa các lần thử mở tài khoản CBS (giây) – exponential backoff, lần cuối hết → dead-letter (C19 §6) */
+export const ACCOUNT_BACKOFF_SECONDS = [10, 30, 120, 600, 1800];
