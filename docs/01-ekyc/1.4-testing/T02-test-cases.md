@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Mã tài liệu | AEG-EKYC-T02 |
-| Phiên bản | 1.2 |
-| Ngày phát hành | 26/11/2026 |
-| Trạng thái | ✅ Bộ 108 case · chờ QA Lead duyệt |
+| Phiên bản | 1.3 |
+| Ngày phát hành | 11/12/2026 |
+| Trạng thái | ✅ Bộ 132 case (thêm TC-CBS-01 → 24, Jira SCRUM-101 → 110) · chờ QA Lead duyệt |
 | Phân loại | Nội bộ |
 | Tác giả | Han Dao (BA) |
 | Người duyệt | QA Lead · Product Owner – chưa duyệt |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Mã tài liệu | AEG-EKYC-C21 |
-| Phiên bản | 0.1 |
+| Phiên bản | 0.2 |
 | Ngày phát hành | 11/12/2026 |
 | Trạng thái | 🔧 Có backend + UI + test tự động · chờ PO, Bảo mật duyệt |
 | Phân loại | Nội bộ |
@@ -12,7 +12,7 @@
 | Mục đích và phạm vi | (1) Tạo tên đăng nhập, mật khẩu và kích hoạt Smart OTP gắn thiết bị ngay sau khi tài khoản ACTIVE; (2) các màn ngoại lệ hiếm chưa có trước đây |
 | Chuẩn tham chiếu | ISO/IEC/IEEE 29148 · OWASP ASVS 4.0 (V2 xác thực) · WCAG 2.2 (SC 3.3.8 xác thực dễ dùng) |
 | Thuật ngữ | [G02 Thuật ngữ và chữ viết tắt](../../00-overview/G02-glossary.md) |
-| Jira | Chưa tạo |
+| Jira | [SCRUM-108](https://baohandao2303.atlassian.net/browse/SCRUM-108) (§1 ngân hàng số) · [SCRUM-109](https://baohandao2303.atlassian.net/browse/SCRUM-109) (§2 ngoại lệ hiếm) · Bug [SCRUM-110](https://baohandao2303.atlassian.net/browse/SCRUM-110) (so ngày theo UTC) · Epic [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
 | Mã nguồn | [`service.ts`](../../../server/src/service.ts) (`setupLogin`, `activateSmartOtp`, `livenessFailure`, `createSession`) · [`shared.ts`](../../../server/src/shared.ts) · UI [`coreScreens.tsx`](../../../src/mobile/coreScreens.tsx) |
 
 ## 1. Thiết lập ngân hàng số
@@ -69,7 +69,8 @@ App kiểm tra quy tắc ngay khi gõ (danh sách tích xanh, có văn bản cho
 
 | Phiên bản | Ngày | Người sửa | Commit | Thay đổi |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | Han Dao | — | Bản đầu |
+| 0.1 | 11/12/2026 | Han Dao | `0179b21` | Bản đầu |
+| 0.2 | 11/12/2026 | Han Dao | — | Gắn Jira SCRUM-108 → 110; đăng Confluence |
 
 ### Phê duyệt
 

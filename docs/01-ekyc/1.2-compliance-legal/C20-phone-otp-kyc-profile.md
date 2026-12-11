@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Mã tài liệu | AEG-EKYC-C20 |
-| Phiên bản | 0.1 |
+| Phiên bản | 0.2 |
 | Ngày phát hành | 11/12/2026 |
 | Trạng thái | 🔧 Có backend + UI + test tự động · chờ Compliance, Pháp chế duyệt |
 | Phân loại | Nội bộ |
@@ -12,7 +12,7 @@
 | Mục đích và phạm vi | Bước xác minh quyền sở hữu số điện thoại và bước thu thập thông tin nhận biết khách hàng ngoài giấy tờ (nghề nghiệp, mục đích, thu nhập, FATCA, chủ sở hữu hưởng lợi) |
 | Chuẩn tham chiếu | ISO/IEC/IEEE 29148 · IIBA BABOK v3 · WCAG 2.2 (SC 1.3.5, 3.3.1, 3.3.8) |
 | Thuật ngữ | [G02 Thuật ngữ và chữ viết tắt](../../00-overview/G02-glossary.md) |
-| Jira | Chưa tạo – đề xuất 2 Story dưới Epic SCRUM-69 |
+| Jira | [SCRUM-106](https://baohandao2303.atlassian.net/browse/SCRUM-106) (§2 OTP) · [SCRUM-107](https://baohandao2303.atlassian.net/browse/SCRUM-107) (§3 KYC bổ sung) · Epic [SCRUM-69](https://baohandao2303.atlassian.net/browse/SCRUM-69) |
 | Mã nguồn | [`service.ts`](../../../server/src/service.ts) (`sendOtp`, `verifyOtp`, `submitProfile`) · [`shared.ts`](../../../server/src/shared.ts) · test [`cbs.test.ts`](../../../server/test/cbs.test.ts) |
 | UI | eKYC-01b Xác minh số điện thoại · eKYC-05b Thông tin bổ sung KYC |
 
@@ -92,7 +92,8 @@ Văn bản pháp lý (Pháp chế xác nhận điều khoản áp dụng): Luậ
 
 | Phiên bản | Ngày | Người sửa | Commit | Thay đổi |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | Han Dao | — | Bản đầu |
+| 0.1 | 11/12/2026 | Han Dao | `0179b21` | Bản đầu |
+| 0.2 | 11/12/2026 | Han Dao | — | Gắn Jira SCRUM-106, 107; đăng Confluence |
 
 ### Phê duyệt
 
